@@ -310,6 +310,14 @@
           }
         }
       }
+    },
+    "todo": {
+      "checked_out": {
+        "name": "Checked out"
+      },
+      "requested": {
+        "name": "Requested"
+      }
     }
   },
   "services": {

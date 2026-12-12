@@ -63,6 +63,14 @@
       "checkouts_blocked_from": {
         "default": "mdi:calendar-lock"
       }
+    },
+    "todo": {
+      "checked_out": {
+        "default": "mdi:book-open-page-variant"
+      },
+      "requested": {
+        "default": "mdi:book-clock"
+      }
     }
   },
   "services": {

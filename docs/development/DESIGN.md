@@ -806,6 +806,14 @@ the description). Day counts and "due tomorrow" count from today, so they change
 
 All-day events: `date` objects; HA end date is **exclusive**.
 
+**As built (2026-12-12):** `calendar/books.py`, titles in `utils/titles.py` (shared with the To-do lists).
+Calendar A titles a whole journey with `headline()`: the current status, or the outcome once finished
+(`✅ Returned Jan 5, 3 days late`). Calendar B uses `stages()`: the library's stages, a past checked-out stage
+split at the due date so overdue days get their own `⚠️ Overdue N days` entry, a past waiting stage as
+`⏳ Waited N days`, and the last stage of a finished journey carrying the outcome. Titles are English only (no HA
+translation category fits composed titles). HA 2026.12 lets a calendar set an initial colour
+(`CalendarEntityDescription.initial_color`); both calendars leave it to the user.
+
 ### 7.7 Actions (services)
 
 Register in `async_setup` (not per entry), with `SupportsResponse.ONLY`:

@@ -115,6 +115,14 @@
         }
       }
     },
+    "calendar": {
+      "books": {
+        "name": "Books"
+      },
+      "book_stages": {
+        "name": "Book stages"
+      }
+    },
     "sensor": {
       "last_successful_check": {
         "name": "Last successful check",

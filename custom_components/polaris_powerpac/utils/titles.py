@@ -193,6 +193,17 @@ def title(status_text: str, journey: Journey) -> str:
     return f"{status_text}{SEPARATOR}{journey.title}"
 
 
+def headline(journey: Journey, rules: TitleRules) -> str:
+    """
+    Title a whole journey: where the book is now, or how its journey ended.
+
+    Returns:
+        The full title.
+
+    """
+    return title(status(journey, rules) if journey.is_open else _outcome(journey), journey)
+
+
 def stages(journey: Journey, rules: TitleRules) -> list[Span]:
     """
     Split a book's journey into one span per stage, each titled as it ended.

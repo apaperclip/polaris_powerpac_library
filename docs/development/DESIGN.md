@@ -38,7 +38,8 @@
 - Plus a few summary sensors + a calendar + **one status sensor per book** (decided).
   The user explicitly does **not** want "tens of entities per book".
   Count sensors (`checked_out`, `overdue`, `requests_waiting`, `requests_ready`)
-  carry exactly the books they count as a `books` attribute (§7.5b).
+  list the status sensors of exactly the books they count in an `entity_id`
+  attribute, like a group; each book's details are on its own sensor (§7.5b).
 - **One config entry = one library card**, titled `<HA user's name> ••<last 4>`;
   a library name is asked for only when cards come from different catalogs (§7.3).
 - Never use the user's real credentials from the agent session. The catalog locks
@@ -105,7 +106,7 @@ Tooling in the agent container: Python 3.13, `uv`, `git`, `rg`, Node. No `curl`
 | Organisation                                  | Two groups, **Checked out** and **Requested**, each listing books with status, dates and forecast dates — presented as **two read-only To-do lists** (§7.5).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Config entry                                  | **One config entry = one library card** (decided). A family adds the integration once per card; each entry has its own client, login, Store, device and entities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Card naming                                   | Config entry title (= device name = entity ID prefix) prefilled as the **HA user's name + last 4 digits**, e.g. `Jane ••1234`; user can edit it. When the user already has a card from a **different catalog**, the flow **asks for a library name** and appends it, e.g. `Jane ••1234 Example Library`. No library change needed. Details §7.3 step 6.                                                                                                                                                                                                                                                                                                                        |
-| Count sensors' book lists                     | Each count sensor (`checked_out`, `overdue`, `requests_waiting`, `requests_ready`) has a `books` attribute with **exactly the books it counts** (state = `len(books)`). No separate `requested` sensor; the full Requested view is the To-do list. Ended-but-listed requests appear only there.                                                                                                                                                                                                                                                                                                                                                                                |
+| Count sensors' book lists                     | **Revised 2026-12-12:** each count sensor (`checked_out`, `overdue`, `requests_waiting`, `requests_ready`) lists the **status sensors** of exactly the books it counts in an `entity_id` attribute, like a group (`expand()` works); state = number of entries. The book's dates and details are attributes of its **own status sensor**. Replaces the earlier `books` row lists ("option 1"), which made the count sensors carry ~35 fields per book. No separate `requested` sensor; the full Requested view is the To-do list. Ended-but-listed requests appear only there.                                                                                                 |
 | Entities                                      | 2 To-do lists + few summary sensors + calendar + **one status sensor per book** (decided; the user was OK with 1–2 per book, never tens).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Calendar                                      | **Decided (trial): both** — calendar **A** (one entry per book, retitled as it moves) and calendar **B** (one entry per stage) as two calendar entities, so the user can compare them; one is dropped before 1.0. Titles and emoji §7.6.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Waiting-book calendar text                    | Only what affects place in line + estimate (position, copies on shelf / checked out, estimated ready date).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -666,23 +667,19 @@ where the coordinator's data includes
 `checked_out=tracker.checked_out(today)`, `requested=tracker.requested(today)`,
 `recently_finished=tracker.recently_finished(today, days=N)`.
 
-**Complement — tables in Markdown cards (decided: "option 1"):** each count
-sensor carries the books it counts as a `books` attribute, so a sensor's number
-always equals the length of its list (see the summary sensor table in §7.5b).
-There is **no** separate `requested` sensor; the full Requested view is the
-To-do list. `books: [j.as_row() for j in …]` (≈1 KB per book, well under the
-16 KB attribute limit for ~10 books; trim keys if lists get long). Dashboard:
+**Complement — tables in Markdown cards (revised):** each count sensor lists the
+status sensors of the books it counts in an `entity_id` attribute, so its number
+always equals the length of that list, and each book sensor carries the book's
+details (§7.5b). There is **no** separate `requested` sensor; the full Requested
+view is the To-do list. Dashboard:
 
 ```jinja
-| Book | Status | Date |
+| Book | Status | Estimated ready |
 |---|---|---|
-{% for b in state_attr('sensor.<entry>_requests_waiting', 'books') -%}
-| {{ b.title }} | {{ b.status_text or b.state }} | {{ b.key_date or 'estimating…' }} |
+{% for b in expand(state_attr('sensor.<entry>_requests_waiting', 'entity_id')) -%}
+| {{ b.name }} | {{ states(b.entity_id) }} | {{ b.attributes.estimated_ready or 'estimating…' }} |
 {% endfor %}
 ```
-
-Consider excluding the `books` attribute from the recorder
-(`_unrecorded_attributes = frozenset({"books"})`) to avoid bloating history.
 
 ### 7.5b Other entities
 
@@ -700,34 +697,40 @@ configuration_url=<catalog base url>)`.
 
 **Summary sensors (recommended)** from `summary()`:
 
-| Key                     | Value                                                                                                          | Device class / unit / state class                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `checked_out`           | int; `books` = `checked_out(today)` (incl. overdue)                                                            | – / – / measurement                                                         |
-| `overdue`               | int; `books` = those with `state == overdue`                                                                   | measurement                                                                 |
-| `requests_waiting`      | int; `books` = `requested(today)` with `state in WAITING_STATES` (waiting, copy found, in transit, suspended)  | measurement                                                                 |
-| `requests_ready`        | int; `books` = `requested(today)` with `state == ready`                                                        | measurement                                                                 |
-| `next_due_date`         | date                                                                                                           | `date` (attributes: title, can_renew, renewals_left)                        |
-| `next_ready_estimate`   | date                                                                                                           | `date` (attributes: title, position, method, earliest, latest, copy counts) |
-| `avg_wait_days`         | float                                                                                                          | `duration`, `d`, measurement                                                |
-| `avg_kept_days`         | float                                                                                                          | `duration`, `d`, measurement                                                |
-| `on_time_percent`       | float                                                                                                          | `%`, measurement                                                            |
-| `books_returned`        | int                                                                                                            | `total_increasing` (careful if prune lowers it → prefer `measurement`)      |
-| `last_successful_check` | datetime of the last check that loaded (**decided**); attributes: `scope` (full / requests), `last_full_check` | `timestamp`, `EntityCategory.DIAGNOSTIC`                                    |
+| Key                     | Value                                                                                                                               | Device class / unit / state class                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `checked_out`           | int; `entity_id` = status sensors of `checked_out(today)` (incl. overdue)                                                           | – / – / measurement                                                         |
+| `overdue`               | int; `entity_id` = status sensors of those with `state == overdue`                                                                  | measurement                                                                 |
+| `requests_waiting`      | int; `entity_id` = status sensors of `requested(today)` with `state in WAITING_STATES` (waiting, copy found, in transit, suspended) | measurement                                                                 |
+| `requests_ready`        | int; `entity_id` = status sensors of `requested(today)` with `state == ready`                                                       | measurement                                                                 |
+| `next_due_date`         | date                                                                                                                                | `date` (attributes: title, can_renew, renewals_left)                        |
+| `next_ready_estimate`   | date                                                                                                                                | `date` (attributes: title, position, method, earliest, latest, copy counts) |
+| `avg_wait_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                |
+| `avg_kept_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                |
+| `on_time_percent`       | float                                                                                                                               | `%`, measurement                                                            |
+| `books_returned`        | int                                                                                                                                 | `total_increasing` (careful if prune lowers it → prefer `measurement`)      |
+| `last_successful_check` | datetime of the last check that loaded (**decided**); attributes: `scope` (full / requests), `last_full_check`                      | `timestamp`, `EntityCategory.DIAGNOSTIC`                                    |
 
-Rule for the four `books` attributes: **the sensor's state must equal
-`len(books)`** (add a test). The lists keep the order of `checked_out()` /
-`requested()`. Ended-but-still-listed requests (e.g. cancelled, kept ~14 days)
-are in no count sensor; they appear only in the Requested To-do list. Mark
-`books` unrecorded (`_unrecorded_attributes`).
+Rule for the four `entity_id` lists: **the sensor's state must equal their
+length** (tested). They keep the order of `checked_out()` / `requested()`, and
+are rewritten when a book sensor is added to or removed from the entity registry.
+Every counted book is active, so it always has a status sensor. Ended-but-still-listed
+requests (e.g. cancelled, kept ~14 days) are in no count sensor; they appear only
+in the Requested To-do list.
 
 **Per-book entities (decided: one status sensor per book, no estimate sensor):**
 
 - Status: `SensorDeviceClass.ENUM`, `options=[s.value for s in JourneyState]`,
   state `journey.state`, `unique_id=f"{entry_id}_{journey.id}_status"`.
   Its state changes give the per-book history graph and the logbook's status
-  entries (§7.8). Name = book title; consider emoji in the translated states.
+  entries (§7.8). Name = book title; the translated states carry the status emoji.
+- Attributes (revised): the book's facts as dates, never countdowns, always all
+  present (None when not applicable): author, checkout_date, due_date,
+  renewals_left, can_renew, loaning_branch, placed_date, position, queue_length,
+  pickup_location, estimated_ready /_earliest / _latest, copies_on_shelf,
+  copies_checked_out, ready_on, pickup_by, returned_on.
 - No estimated-ready sensor (decided); the estimate is in the To-do list,
-  calendar and the `requests_waiting` books attribute.
+  calendar and the book's own status sensor.
 - Create for open journeys; when a journey finishes, remove the entity from the
   registry at the **next day's** check (decided), so the final change
   ("Returned", "Cancelled", ...) is recorded first. History graph only covers

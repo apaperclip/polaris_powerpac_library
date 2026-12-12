@@ -14,7 +14,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 TODAY = date(2026, 12, 12)
-COUNT_SENSORS = ("checked_out", "overdue", "requests_waiting", "requests_ready")
 
 
 def _local(day: date, hour: int) -> datetime:
@@ -71,19 +70,37 @@ async def loaded(
 
 
 @pytest.mark.parametrize(
-    ("key", "count"), [("checked_out", 2), ("overdue", 1), ("requests_waiting", 1), ("requests_ready", 1)]
+    ("key", "titles"),
+    [
+        ("checked_out", ["Overdue Book", "Due Later"]),
+        ("overdue", ["Overdue Book"]),
+        ("requests_waiting", ["Request 1"]),
+        ("requests_ready", ["Request 2"]),
+    ],
 )
-async def test_count_sensors_carry_exactly_the_books_they_count(
+async def test_count_sensors_list_the_books_they_count(
     hass: HomeAssistant,
     loaded: MockConfigEntry,
     key: str,
-    count: int,
+    titles: list[str],
 ) -> None:
-    """A count sensor's state is the length of its book list."""
+    """A count sensor's state is the number of book sensors it lists, like a group's members."""
     state = _state(hass, loaded, key)
+    books = [hass.states.get(entity_id) for entity_id in state.attributes["entity_id"]]
 
-    assert int(state.state) == count
-    assert len(state.attributes["books"]) == count
+    assert int(state.state) == len(titles)
+    assert [book.name for book in books if book] == [f"{loaded.title} {title}" for title in titles]
+
+
+async def test_a_book_sensor_carries_the_books_details(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    """The dates and details of a book are on its own sensor, all of them always present."""
+    journey = loaded.runtime_data.coordinator.data.checked_out[0]
+    state = _state(hass, loaded, f"{journey.id}_status")
+
+    assert state.attributes["due_date"] == (TODAY - timedelta(days=3)).isoformat()
+    assert state.attributes["renewals_left"] == 2
+    assert "pickup_by" in state.attributes
+    assert state.attributes["pickup_by"] is None
 
 
 async def test_next_due_date_names_the_most_urgent_book(hass: HomeAssistant, loaded: MockConfigEntry) -> None:

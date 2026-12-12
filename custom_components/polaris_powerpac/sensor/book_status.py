@@ -1,6 +1,7 @@
 """One status sensor per book, for its state history; removed the day after the book is finished."""
 
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
 from aiopolaris_powerpac import JourneyState
 from aiopolaris_powerpac.tracker import WAITING_STATES
@@ -9,6 +10,8 @@ from custom_components.polaris_powerpac.entity import PolarisPowerpacEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
+
+from .entity import BOOK_KEY_SUFFIX
 
 if TYPE_CHECKING:
     from datetime import date
@@ -21,7 +24,28 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 ACTIVE_STATES = frozenset({*WAITING_STATES, JourneyState.READY, JourneyState.CHECKED_OUT, JourneyState.OVERDUE})
-KEY_SUFFIX = "_status"
+# The book's own facts, as the library reports them: dates, never countdowns, so they change only when something
+# happens. Every book carries all of them; the ones that do not apply yet are None.
+ATTRIBUTES = (
+    "author",
+    "checkout_date",
+    "due_date",
+    "renewals_left",
+    "can_renew",
+    "loaning_branch",
+    "placed_date",
+    "position",
+    "queue_length",
+    "pickup_location",
+    "estimated_ready",
+    "estimated_earliest",
+    "estimated_latest",
+    "copies_on_shelf",
+    "copies_checked_out",
+    "ready_on",
+    "pickup_by",
+    "returned_on",
+)
 
 
 def has_status_sensor(journey: Journey, today: date) -> bool:
@@ -46,7 +70,7 @@ class PolarisPowerpacBookStatusSensor(SensorEntity, PolarisPowerpacEntity):
         super().__init__(
             coordinator,
             SensorEntityDescription(
-                key=f"{journey.id}{KEY_SUFFIX}",
+                key=f"{journey.id}{BOOK_KEY_SUFFIX}",
                 translation_key="book_status",
                 device_class=SensorDeviceClass.ENUM,
                 options=[state.value for state in JourneyState],
@@ -70,6 +94,13 @@ class PolarisPowerpacBookStatusSensor(SensorEntity, PolarisPowerpacEntity):
         """Return the book's current state."""
         journey = self._journey
         return journey.state.value if journey else None
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, Any]:
+        """Return the book's details."""
+        journey = self._journey
+        row = journey.as_row() if journey else {}
+        return {key: row.get(key) for key in ATTRIBUTES}
 
 
 @callback
@@ -101,9 +132,9 @@ def async_track_books(
         registry = er.async_get(hass)
         for registry_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
             unique_id = registry_entry.unique_id
-            if registry_entry.domain != "sensor" or not unique_id.endswith(KEY_SUFFIX):
+            if registry_entry.domain != "sensor" or not unique_id.endswith(BOOK_KEY_SUFFIX):
                 continue
-            journey_id = unique_id.removeprefix(prefix).removesuffix(KEY_SUFFIX)
+            journey_id = unique_id.removeprefix(prefix).removesuffix(BOOK_KEY_SUFFIX)
             if journey_id not in wanted:
                 registry.async_remove(registry_entry.entity_id)
                 added.discard(journey_id)

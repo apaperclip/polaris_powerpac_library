@@ -16,9 +16,6 @@ if TYPE_CHECKING:
 
     from custom_components.polaris_powerpac.coordinator import LibraryData
 
-# The book lists a count sensor carries; its state is always their length.
-BOOKS = "books"
-
 
 def _checked_out(data: LibraryData) -> list[Journey]:
     return list(data.checked_out)
@@ -42,7 +39,7 @@ def _count(books: Callable[[LibraryData], list[Journey]], key: str) -> PolarisPo
         translation_key=key,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: len(books(data)),
-        attributes_fn=lambda data: {BOOKS: [journey.as_row() for journey in books(data)]},
+        books_fn=books,
     )
 
 

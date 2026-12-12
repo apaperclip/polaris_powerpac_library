@@ -6,7 +6,8 @@ https://contributors.home-assistant.io/core/integrations/diagnostics/
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, CONF_PIN
+from homeassistant.const import CONF_URL
 from homeassistant.helpers.redact import async_redact_data
 
 if TYPE_CHECKING:
@@ -15,11 +16,9 @@ if TYPE_CHECKING:
     from .data import PolarisPowerpacConfigEntry
 
 TO_REDACT = {
-    CONF_PASSWORD,
-    CONF_USERNAME,
-    "api_key",
-    "serial_number",
-    "token",
+    CONF_CARD_NUMBER,
+    CONF_PIN,
+    CONF_URL,
 }
 
 
@@ -35,6 +34,7 @@ async def async_get_config_entry_diagnostics(
 
     """
     coordinator = entry.runtime_data.coordinator
+    data = coordinator.data
 
     return {
         "entry": {
@@ -46,8 +46,12 @@ async def async_get_config_entry_diagnostics(
         },
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
-            "update_interval": str(coordinator.update_interval),
             "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
-            "data": async_redact_data(coordinator.data, TO_REDACT),
+            "last_success": str(data.last_success),
+            "last_full_check": str(data.last_full_check),
+            "last_scope": str(data.last_scope),
+            "last_error": data.last_error,
+            "failing_since": str(data.failing_since),
+            "metrics": str(data.metrics),
         },
     }

@@ -1,8 +1,8 @@
 {
   "entity": {
     "sensor": {
-      "filter_life": {
-        "default": "mdi:air-filter"
+      "last_successful_check": {
+        "default": "mdi:clock-check-outline"
       }
     }
   },

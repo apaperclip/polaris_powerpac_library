@@ -61,19 +61,28 @@
   },
   "exceptions": {
     "authentication_failed": {
-      "message": "Authentication failed during the data update."
+      "message": "The library catalog refused the card number or PIN."
     },
     "update_failed": {
-      "message": "Failed to fetch data from the device."
+      "message": "The library catalog could not be checked."
     }
   },
   "entity": {
     "sensor": {
-      "filter_life": {
-        "name": "Filter life remaining"
-      },
-      "runtime": {
-        "name": "Total runtime"
+      "last_successful_check": {
+        "name": "Last successful check",
+        "state_attributes": {
+          "scope": {
+            "name": "Scope",
+            "state": {
+              "full": "Full",
+              "requests": "Requests only"
+            }
+          },
+          "last_full_check": {
+            "name": "Last full check"
+          }
+        }
       }
     }
   },

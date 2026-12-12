@@ -1,0 +1,26 @@
+"""The data the coordinator hands to every entity."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import date, datetime
+
+    from aiopolaris_powerpac import CheckScope, Journey, Metrics
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LibraryData:
+    """One library card's books and check status, built from the stored tracker for one day."""
+
+    today: date
+    journeys: tuple[Journey, ...]
+    checked_out: tuple[Journey, ...]
+    requested: tuple[Journey, ...]
+    recently_finished: tuple[Journey, ...]
+    metrics: Metrics
+    last_success: datetime | None
+    last_full_check: datetime | None
+    last_scope: CheckScope | None
+    last_error: str | None
+    failing_since: datetime | None

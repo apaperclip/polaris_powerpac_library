@@ -5,15 +5,17 @@ For more details about this integration, please refer to:
 https://github.com/apaperclip/polaris_powerpac_library
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from aiopolaris_powerpac import PolarisClient
+
+from homeassistant.const import CONF_URL, Platform
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_loaded_integration
 
-from .api import PolarisPowerpacApiClient
-from .const import DOMAIN
+from .const import CONF_CARD_NUMBER, CONF_PIN, CONF_STATUS_OVERRIDES, DOMAIN, STORAGE_VERSION
 from .coordinator import PolarisPowerpacDataUpdateCoordinator
 from .data import PolarisPowerpacData
 from .service_actions import async_setup_services
@@ -42,26 +44,34 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+def _store(hass: HomeAssistant, entry: PolarisPowerpacConfigEntry) -> Store[dict[str, Any]]:
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: PolarisPowerpacConfigEntry,
 ) -> None:
-    """Set up a config entry: fetch the first data, then forward every platform."""
-    client = PolarisPowerpacApiClient(
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
-        session=async_get_clientsession(hass),
+    """Set up one library card: restore its history, check the catalog if due, then forward every platform."""
+    # Its own cookie jar: the catalog login lives in the session.
+    client = PolarisClient(
+        entry.data[CONF_URL],
+        entry.data[CONF_CARD_NUMBER],
+        entry.data[CONF_PIN],
+        status_overrides=entry.options.get(CONF_STATUS_OVERRIDES),
+        session=async_create_clientsession(hass),
     )
-
-    coordinator = PolarisPowerpacDataUpdateCoordinator(hass, entry)
-
+    coordinator = PolarisPowerpacDataUpdateCoordinator(hass, entry, client, _store(hass, entry))
     entry.runtime_data = PolarisPowerpacData(
         client=client,
         integration=async_get_loaded_integration(hass, entry.domain),
         coordinator=coordinator,
     )
 
+    await coordinator.async_load()
     await coordinator.async_config_entry_first_refresh()
+    for unsubscribe in coordinator.async_schedule():
+        entry.async_on_unload(unsubscribe)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -72,3 +82,11 @@ async def async_unload_entry(
 ) -> None:
     """Unload a config entry."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_entry(
+    hass: HomeAssistant,
+    entry: PolarisPowerpacConfigEntry,
+) -> None:
+    """Delete the card's stored history along with its entry."""
+    await _store(hass, entry).async_remove()

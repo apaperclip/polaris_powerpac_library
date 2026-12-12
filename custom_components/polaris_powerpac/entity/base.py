@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from custom_components.polaris_powerpac.const import ATTRIBUTION
 from custom_components.polaris_powerpac.coordinator import PolarisPowerpacDataUpdateCoordinator
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 if TYPE_CHECKING:
@@ -15,9 +15,8 @@ class PolarisPowerpacEntity(CoordinatorEntity[PolarisPowerpacDataUpdateCoordinat
     """
     Base entity providing device info, unique ID and attribution.
 
-    The unique ID is `{entry_id}_{key}`, the documented identifier of last resort.
-    A real integration switches to the device's serial, MAC or account ID before its
-    first release, because changing it afterwards needs a registry migration.
+    One device per config entry, which is one library card. The unique ID is `{entry_id}_{key}`: the card number
+    behind the entry's own unique ID is personal data and stays out of the entity registry.
     """
 
     _attr_attribution = ATTRIBUTION
@@ -40,8 +39,8 @@ class PolarisPowerpacEntity(CoordinatorEntity[PolarisPowerpacDataUpdateCoordinat
                 ),
             },
             name=coordinator.config_entry.title,
-            manufacturer="Polaris PowerPAC Library",
-            model=coordinator.data["model"],
-            serial_number=coordinator.data["serial_number"],
-            sw_version=coordinator.data["sw_version"],
+            manufacturer="Clarivate",
+            model="Polaris PowerPAC",
+            entry_type=DeviceEntryType.SERVICE,
+            configuration_url=coordinator.client.base_url,
         )

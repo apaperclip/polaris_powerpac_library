@@ -1,7 +1,5 @@
 """Tests for Home Assistant 2026.8 config-entry-scoped device ownership."""
 
-from unittest.mock import AsyncMock
-
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, DOMAIN
@@ -23,7 +21,6 @@ async def test_entry_owns_its_own_device(init_integration: MockConfigEntry, hass
 
 async def test_two_entries_get_separate_devices(
     hass: HomeAssistant,
-    mock_api: AsyncMock,
     init_integration: MockConfigEntry,
 ) -> None:
     """Two entries never share a device, and entry-scoped lookups keep them apart."""

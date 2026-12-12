@@ -10,6 +10,7 @@ ATTRIBUTION: Final = "Data from your library's Polaris PowerPAC catalog"
 
 CONF_CARD_NUMBER: Final = "card_number"
 CONF_PIN: Final = "pin"
+CONF_LIBRARY_NAME: Final = "library_name"
 CONF_STATUS_OVERRIDES: Final = "status_overrides"
 CONF_DUE_SOON_DAYS: Final = "due_soon_days"
 DEFAULT_DUE_SOON_DAYS: Final = 2
@@ -21,6 +22,3 @@ REBUILD_HOUR: Final = 0
 REBUILD_MINUTE: Final = 1
 
 STORAGE_VERSION: Final = 1
-
-CONF_FILTER_REPLACEMENT_THRESHOLD = "filter_replacement_threshold"
-DEFAULT_FILTER_REPLACEMENT_THRESHOLD = 10

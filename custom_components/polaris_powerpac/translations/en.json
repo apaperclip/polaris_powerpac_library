@@ -2,61 +2,95 @@
   "config": {
     "step": {
       "user": {
-        "description": "If you need help with the configuration have a look at the [documentation]({documentation_url}).",
+        "title": "Add a library card",
+        "description": "Connect a library card from a Polaris PowerPAC catalog. See the [documentation]({documentation_url}) for help.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "url": "Catalog address",
+          "card_number": "Library card number",
+          "pin": "PIN"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account. It is stored encrypted and never written to the log."
+          "url": "Any page of your library's online catalog, or your library's homepage. A link copied from the catalog itself works best, because it includes your library's code (ctx=).",
+          "card_number": "The number on your library card.",
+          "pin": "The card's PIN. It is stored encrypted and never written to the log. After 5 wrong attempts the catalog locks the card for 5 minutes."
         }
       },
-      "reconfigure": {
-        "description": "Update the credentials for this integration.",
+      "name": {
+        "title": "Name this card",
+        "description": "The name is shown for card {card} and starts its entity IDs.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "name": "Name",
+          "library_name": "Library name"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account."
+          "name": "For example the cardholder's name. Rename it any time from the integration's page.",
+          "library_name": "You have cards from more than one library catalog; this name is added to the card's name to tell them apart."
+        }
+      },
+      "rename": {
+        "title": "Add the library to another card",
+        "description": "{name} is from the catalog at {catalog}. Add its library's name so the cards can be told apart, or keep the name as it is. Its entity IDs do not change.",
+        "data": {
+          "name": "Name"
+        },
+        "data_description": {
+          "name": "The new name for this card."
         }
       },
       "reauth_confirm": {
-        "title": "Reauthenticate integration",
-        "description": "The credentials for {username} are no longer valid. Provide updated credentials to restore access.",
+        "title": "Authentication expired for {name}",
+        "description": "The library catalog refused the PIN of {name}. Enter the card's current PIN.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "pin": "PIN"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The current password for that account."
+          "pin": "The card's PIN. It is stored encrypted and never written to the log. After 5 wrong attempts the catalog locks the card for 5 minutes."
+        }
+      },
+      "reconfigure": {
+        "title": "Change {name}",
+        "description": "Change the catalog address or the PIN of this card. To use another card, add it as a new entry.",
+        "data": {
+          "url": "Catalog address",
+          "pin": "PIN"
+        },
+        "data_description": {
+          "url": "Any page of your library's online catalog, or your library's homepage.",
+          "pin": "The card's PIN. It is stored encrypted and never written to the log. After 5 wrong attempts the catalog locks the card for 5 minutes."
         }
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to the server.",
-      "invalid_auth": "The username or password is wrong.",
-      "unknown": "An unknown error occurred."
+      "invalid_url": "This is not a valid web address.",
+      "not_catalog": "No Polaris PowerPAC catalog was found at this address or linked from it.",
+      "cannot_connect": "The catalog could not be reached. Try again later.",
+      "invalid_auth": "The catalog refused the card number or PIN: {catalog_message}",
+      "unknown": "The catalog answered with a page that could not be read."
     },
     "abort": {
-      "already_configured": "This entry is already configured."
+      "already_configured": "This library card is already added.",
+      "reauth_successful": "The PIN was updated.",
+      "reconfigure_successful": "The card was updated.",
+      "wrong_account": "This is a different library card. Add it as a new entry instead."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Integration options",
-        "description": "Adjust how this integration interprets the device.",
+        "title": "Card options",
+        "description": "Fine-tune how the catalog's request statuses are read and when a book counts as due soon.",
         "data": {
-          "filter_replacement_threshold": "Filter replacement threshold"
+          "status_overrides": "Status label meanings",
+          "due_soon_days": "Due soon"
         },
         "data_description": {
-          "filter_replacement_threshold": "Report that the filter needs replacing once its remaining life drops below this percentage."
+          "status_overrides": "Only needed when your library renamed a request status. Write Label=status pairs separated by commas, for example Active=pending. Statuses: {statuses}.",
+          "due_soon_days": "How many days before the due date a book counts as due soon."
         }
       }
+    },
+    "error": {
+      "invalid_status_overrides": "\"{pair}\" is not a Label=status pair with a known status ({statuses})."
     }
   },
   "exceptions": {

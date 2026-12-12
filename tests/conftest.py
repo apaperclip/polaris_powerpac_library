@@ -6,7 +6,7 @@ from datetime import date
 import hashlib
 import logging
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from aiopolaris_powerpac import (
     Account,
@@ -15,9 +15,9 @@ from aiopolaris_powerpac import (
     CheckScope,
     Hold,
     HoldStatus,
-    PolarisClient,
     PolarisError,
     Tracker,
+    normalize_catalog_url,
 )
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -26,21 +26,69 @@ from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, CONF_PIN,
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
 
-# The response the demo endpoint returns; the blueprint's config flow still validates against it.
-API_RESPONSE: dict[str, Any] = {"userId": 1, "id": 1, "title": "demo", "body": "demo"}
-
 CARD_NUMBER = "21234000001234"
 CATALOG_URL = "https://catalog.example.org/polaris/default.aspx?ctx=7.1033.0.0.1"
 ENTRY_TITLE = "Jane ••1234"
 
 
+class FakeClient:
+    """The part of `PolarisClient` the config flow uses, answering for a `FakeCatalog`."""
+
+    def __init__(self, catalog: FakeCatalog, url: str) -> None:
+        """Remember the catalog it answers for and the address it was given."""
+        self._catalog = catalog
+        self._url = url
+        self.ctx: str | None = None
+
+    async def verify_catalog(self) -> str:
+        """
+        Find the catalog behind the address, as the library does.
+
+        Returns:
+            The catalog's base URL.
+
+        Raises:
+            PolarisError: The error the test set for the catalog.
+
+        """
+        if self._catalog.catalog_error is not None:
+            raise self._catalog.catalog_error
+        base_url, self.ctx = normalize_catalog_url(self._url)
+        return str(base_url)
+
+    async def login(self) -> None:
+        """
+        Log in with the card.
+
+        Raises:
+            PolarisError: The error the test set for the login.
+
+        """
+        self._catalog.logins += 1
+        if self._catalog.login_error is not None:
+            raise self._catalog.login_error
+
+
 @dataclass
 class FakeCatalog:
-    """Stands in for the catalog behind `run_check`: the account it shows, or the error it raises."""
+    """Stands in for the catalog: the account `run_check` reads, and the errors it or the login raise."""
 
     account: Account = field(default_factory=lambda: Account(checkouts=[], holds=[]))
     error: PolarisError | None = None
+    catalog_error: Exception | None = None
+    login_error: Exception | None = None
     scopes: list[CheckScope] = field(default_factory=list)
+    logins: int = 0
+
+    def client(self, url: str, *_: Any, **__: Any) -> FakeClient:
+        """
+        Stand in for the `PolarisClient` constructor.
+
+        Returns:
+            A client answering for this catalog.
+
+        """
+        return FakeClient(self, url)
 
     @staticmethod
     def loan(number: int, due: date, title: str | None = None) -> Checkout:
@@ -83,7 +131,7 @@ class FakeCatalog:
 
     async def run_check(
         self,
-        client: PolarisClient,
+        client: Any,
         tracker: Tracker,
         today: date,
         *,
@@ -135,22 +183,17 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
 
 
 @pytest.fixture
-def catalog() -> Generator[FakeCatalog]:
-    """Replace the library's check with a fake catalog; nothing reaches the network."""
+def mock_api() -> Generator[FakeCatalog]:
+    """Replace the library where the integration uses it — the check and the config flow's login — with a fake."""
     fake = FakeCatalog()
-    with patch("custom_components.polaris_powerpac.coordinator.base.run_check", side_effect=fake.run_check):
+    with (
+        patch("custom_components.polaris_powerpac.coordinator.base.run_check", side_effect=fake.run_check),
+        patch(
+            "custom_components.polaris_powerpac.config_flow_handler.validators.credentials.PolarisClient",
+            side_effect=fake.client,
+        ),
+    ):
         yield fake
-
-
-@pytest.fixture
-def mock_api() -> Generator[AsyncMock]:
-    """Replace the demo client's HTTP layer, which the blueprint's config flow still validates with."""
-    with patch(
-        "custom_components.polaris_powerpac.api.client.PolarisPowerpacApiClient._api_wrapper",
-        new_callable=AsyncMock,
-        return_value=API_RESPONSE,
-    ) as api_wrapper:
-        yield api_wrapper
 
 
 @pytest.fixture
@@ -168,8 +211,7 @@ def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
 @pytest.fixture
 async def init_integration(
     hass: HomeAssistant,
-    catalog: FakeCatalog,
-    mock_api: AsyncMock,
+    mock_api: FakeCatalog,
     config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
     """

@@ -49,14 +49,12 @@
       },
       "reconfigure": {
         "title": "Change {name}",
-        "description": "Change the catalog address or the PIN of this card. To use another card, add it as a new entry.",
+        "description": "Change the catalog address of this card; it is checked by logging in once with the stored PIN. When the library changes your PIN, Home Assistant asks for the new one by itself. To use another card, add it as a new entry.",
         "data": {
-          "url": "Catalog address",
-          "pin": "PIN"
+          "url": "Catalog address"
         },
         "data_description": {
-          "url": "Any page of your library's online catalog, or your library's homepage.",
-          "pin": "The card's PIN. It is stored encrypted and never written to the log. After 5 wrong attempts the catalog locks the card for 5 minutes."
+          "url": "Any page of your library's online catalog, or your library's homepage."
         }
       }
     },
@@ -70,7 +68,7 @@
     "abort": {
       "already_configured": "This library card is already added.",
       "reauth_successful": "The PIN was updated.",
-      "reconfigure_successful": "The card was updated.",
+      "reconfigure_successful": "The catalog address was updated.",
       "wrong_account": "This is a different library card. Add it as a new entry instead."
     }
   },

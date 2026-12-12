@@ -134,8 +134,9 @@ trial, the title format in §7.6, the same emoji in To-do items, and no blueprin
 
 Also decided on 2026-12-12:
 
-- **Reconfigure step:** keep the blueprint's, so the PIN (and the catalog URL) can be changed without re-adding the
-  card; the same card only (§7.3).
+- **Reconfigure step:** keep the blueprint's, to change the catalog URL without re-adding the card; the same card
+  only. **A new PIN goes through reauth** (HA's rule: reconfigure is not for login changes), which starts when the
+  catalog refuses the stored PIN (§7.3).
 - **Estimates in the copy found / in transit titles** (`🚚 In transit, ready ~Dec 12`): yes (§7.6).
 
 - **Refresh action:** ID `refresh_data` (the blueprint's; returns `success` / `refreshed_at`), shown as
@@ -509,8 +510,9 @@ homepage), library card number, PIN (`password` selector).
 **Re-auth** (`async_step_reauth` / `reauth_confirm`): ask for PIN (and card),
 validate with `login()`, refuse a different card (`wrong_account`), `async_update_reload_and_abort`.
 
-**Reconfigure** (decided, `async_step_reconfigure`): change the PIN and the catalog URL at any time, validated
-the same way as the user step; a different card number is refused (`wrong_account`).
+**Reconfigure** (decided, `async_step_reconfigure`): change the catalog URL at any time, validated by one login
+with the stored PIN; a different card number is refused (`wrong_account`). The PIN is not a reconfigure field
+(HA's rule); a changed PIN is entered in the reauth flow once the catalog refuses the old one.
 
 **Options flow:**
 

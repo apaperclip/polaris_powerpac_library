@@ -1,4 +1,4 @@
-"""Config flow for polaris_powerpac — add a library card, re-login, and change its catalog address or PIN."""
+"""Config flow for polaris_powerpac — add a library card, re-login with a new PIN, and change its catalog address."""
 
 from typing import TYPE_CHECKING, Any
 
@@ -190,7 +190,10 @@ class PolarisPowerpacConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN)
         user_input: dict[str, Any] | None = None,
     ) -> config_entries.ConfigFlowResult:
         """
-        Change the catalog address or the PIN of the same card.
+        Change the catalog address of the same card, checked with its stored PIN.
+
+        A new PIN is not taken here: HA reserves login changes for reauth, which starts when the catalog refuses the
+        stored one.
 
         Returns:
             The form, or the abort that follows the entry update.
@@ -203,13 +206,11 @@ class PolarisPowerpacConfigFlowHandler(config_entries.ConfigFlow, domain=DOMAIN)
         if user_input is not None:
             await self._async_check_same_card(entry)
             url, errors, message = await self._async_login(
-                user_input[CONF_URL], entry.data[CONF_CARD_NUMBER], user_input[CONF_PIN]
+                user_input[CONF_URL], entry.data[CONF_CARD_NUMBER], entry.data[CONF_PIN]
             )
             placeholders |= message
             if url is not None:
-                return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_URL: url, CONF_PIN: user_input[CONF_PIN]}
-                )
+                return self.async_update_reload_and_abort(entry, data_updates={CONF_URL: url})
 
         return self.async_show_form(
             step_id="reconfigure",

@@ -75,18 +75,13 @@ def get_reauth_schema() -> probatio.Schema:
 
 def get_reconfigure_schema() -> probatio.Schema:
     """
-    Build the schema for the reconfigure step: the catalog address and the PIN of the same card.
+    Build the schema for the reconfigure step: the catalog address; a new PIN goes through reauth.
 
     Returns:
         The probatio schema for the reconfigure form.
 
     """
-    return probatio.Schema(
-        {
-            probatio.Required(CONF_URL): _URL_SELECTOR,
-            probatio.Required(probatio.Secret(CONF_PIN)): _PIN_SELECTOR,
-        },
-    )
+    return probatio.Schema({probatio.Required(CONF_URL): _URL_SELECTOR})
 
 
 __all__ = [

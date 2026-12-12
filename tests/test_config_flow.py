@@ -220,25 +220,27 @@ async def test_reauth_with_a_wrong_pin_stays_on_the_form(
     assert init_integration.data[CONF_PIN] == "0000"
 
 
-async def test_reconfigure_changes_the_address_and_pin(
+async def test_reconfigure_changes_the_address_with_the_stored_pin(
     init_integration: MockConfigEntry,
     hass: HomeAssistant,
+    mock_api: Any,
 ) -> None:
-    """The catalog address and PIN change for the same card, through one reload."""
+    """The catalog address changes for the same card, through one reload; the PIN is not asked."""
     with patch(SETUP_ENTRY, wraps=async_setup_entry) as setup_entry:
         result = await init_integration.start_reconfigure_flow(hass)
         suggested = {str(key): key.description for key in result["data_schema"].schema}
         assert suggested[CONF_URL] == {"suggested_value": init_integration.data[CONF_URL]}
-        assert suggested.get(CONF_PIN) is None
+        assert set(suggested) == {CONF_URL}
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_URL: "https://new.example.org/polaris/?ctx=7.1033.0.0.1", CONF_PIN: "4321"}
+            result["flow_id"], {CONF_URL: "https://new.example.org/polaris/?ctx=7.1033.0.0.1"}
         )
         await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert init_integration.data[CONF_URL] == "https://new.example.org/polaris/?ctx=7.1033.0.0.1"
-    assert init_integration.data[CONF_PIN] == "4321"
+    assert init_integration.data[CONF_PIN] == "0000"
+    assert mock_api.logins == 1
     assert setup_entry.call_count == 1
 
 

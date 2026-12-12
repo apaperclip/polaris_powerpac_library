@@ -136,13 +136,18 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
         try:
             result = await run_check(self.client, self.tracker, today, scope=scope)
         except PolarisAuthError as exception:
+            await self.client.logout()
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
                 translation_key="authentication_failed",
             ) from exception
         except PolarisError as exception:
+            await self.client.logout()
             return self._failed(today, exception)
 
+        # Ending the session lets the next check log in straight away instead of being bounced to the login page,
+        # and leaves no session open on the library's server between checks.
+        await self.client.logout()
         await self._async_succeeded(result)
         return self._build(today)
 

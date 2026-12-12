@@ -615,8 +615,12 @@ def _build_data(self, today, result):
 - Journeys' dates and estimates depend on `today`: also rebuild data (no catalog
   request) just after midnight, e.g. `async_track_time_change(hour=0, minute=1)`
   → `async_set_updated_data(self._build_data(today, None))`.
-- Keep one `PolarisClient` per entry for the entry's lifetime (session cookie
-  reuse avoids logins).
+- Keep one `PolarisClient` per entry for the entry's lifetime.
+- **Log out after every catalog check** (decided 2026-12-12), whether it succeeded
+  or failed: checks are hours apart, so the catalog session would have expired
+  anyway; after `logout()` the client logs in straight away instead of being
+  bounced to the login page first, and no session stays open on the library's
+  server. Typical requests-only check: login (2) + requests page + logout = 4.
 
 ### 7.5 Checked out / Requested lists — two To-do list entities (RECOMMENDED, agreed)
 

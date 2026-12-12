@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 from aiopolaris_powerpac import Account, CheckScope, HoldStatus, PolarisAuthError, PolarisConnectionError, Tracker
 from freezegun.api import FrozenDateTimeFactory
@@ -270,3 +271,19 @@ async def test_removing_the_entry_deletes_its_history(
     await hass.async_block_till_done()
 
     assert key not in hass_storage
+
+
+@pytest.mark.parametrize("error", [None, PolarisConnectionError("catalog down")])
+async def test_every_check_ends_with_a_logout(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_api: Any,
+    loaded: MockConfigEntry,
+    error: PolarisConnectionError | None,
+) -> None:
+    """The next check logs in straight away instead of being bounced to the login page."""
+    mock_api.error = error
+    with patch.object(loaded.runtime_data.client, "logout") as logout:
+        await _at(hass, freezer, _local(TODAY, 12))
+
+    logout.assert_awaited_once()

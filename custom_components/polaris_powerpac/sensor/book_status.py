@@ -28,6 +28,7 @@ ACTIVE_STATES = frozenset({*WAITING_STATES, JourneyState.READY, JourneyState.CHE
 # happens. Every book carries all of them; the ones that do not apply yet are None.
 ATTRIBUTES = (
     "author",
+    "bib_id",
     "checkout_date",
     "due_date",
     "renewals_left",

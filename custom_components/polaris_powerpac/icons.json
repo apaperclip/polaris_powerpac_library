@@ -83,7 +83,10 @@
   },
   "services": {
     "refresh_data": {
-      "service": "mdi:refresh"
+      "service": "mdi:book-refresh"
+    },
+    "get_copy_status": {
+      "service": "mdi:book-search"
     }
   }
 }

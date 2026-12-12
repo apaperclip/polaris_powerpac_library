@@ -63,6 +63,8 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
         self.last_scope: CheckScope | None = None
         self.last_error: str | None = None
         self.failing_since: datetime | None = None
+        # When the catalog was last asked, whether or not it answered; the refresh action's rate limit reads it.
+        self.last_check_attempt: datetime | None = None
         self._startup = True
 
     def _new_tracker(self, data: dict[str, Any] | None) -> Tracker:
@@ -133,6 +135,7 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
         if scope is CheckScope.REQUESTS and not self.tracker.open_requests:
             return self._build(today)
 
+        self.last_check_attempt = dt_util.utcnow()
         try:
             result = await run_check(self.client, self.tracker, today, scope=scope)
         except PolarisAuthError as exception:

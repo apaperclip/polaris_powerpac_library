@@ -3,14 +3,34 @@
 # missing; users see services.<action>.* from translations/en.json.
 
 refresh_data:
-  name: Refresh data
-  description: Fetch the current device state immediately instead of waiting for the next poll.
+  name: Check library now
+  description: Check the library card's catalog now instead of waiting for the next scheduled check.
   fields:
     config_entry_id:
-      name: Integration entry
-      description: The configuration entry to refresh.
+      name: Library card
+      description: The library card to check.
       required: true
       example: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
       selector:
         config_entry:
           integration: polaris_powerpac
+
+get_copy_status:
+  name: Get copy status
+  description: Look up how many copies of a title the catalog has, where they are, and how many requests are on it.
+  fields:
+    config_entry_id:
+      name: Library card
+      description: The library card whose catalog to ask.
+      required: true
+      example: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+      selector:
+        config_entry:
+          integration: polaris_powerpac
+    bib_id:
+      name: Catalog record number
+      description: The title's record number in the catalog, shown as Catalog record number on a book's status sensor.
+      required: true
+      example: "1234567"
+      selector:
+        text:

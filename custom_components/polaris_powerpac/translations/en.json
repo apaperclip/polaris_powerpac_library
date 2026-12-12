@@ -99,6 +99,9 @@
     },
     "update_failed": {
       "message": "The library catalog could not be checked."
+    },
+    "copy_status_failed": {
+      "message": "The catalog could not look up record {bib_id}."
     }
   },
   "entity": {
@@ -307,6 +310,9 @@
           },
           "blocks_checkouts_on": {
             "name": "Blocks checkouts on"
+          },
+          "bib_id": {
+            "name": "Catalog record number"
           }
         }
       },
@@ -330,12 +336,26 @@
   },
   "services": {
     "refresh_data": {
-      "name": "Refresh data",
-      "description": "Fetches the current device state immediately instead of waiting for the next poll.",
+      "name": "Check library now",
+      "description": "Checks the library card's catalog now instead of waiting for the next scheduled check. Before the day's full check this reads everything, afterwards only the requests, and nothing while no request is open. A call within 5 minutes of the last check is answered from the stored data.",
       "fields": {
         "config_entry_id": {
-          "name": "Integration entry",
-          "description": "The configuration entry to refresh."
+          "name": "Library card",
+          "description": "The library card to check."
+        }
+      }
+    },
+    "get_copy_status": {
+      "name": "Get copy status",
+      "description": "Looks up how many copies of a title the catalog has, where they are, and how many requests are on it. Uses the catalog's public pages; the card does not log in.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Library card",
+          "description": "The library card whose catalog to ask."
+        },
+        "bib_id": {
+          "name": "Catalog record number",
+          "description": "The title's record number in the catalog, shown as Catalog record number on a book's status sensor."
         }
       }
     }

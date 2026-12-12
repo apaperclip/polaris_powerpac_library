@@ -5,21 +5,16 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
-from custom_components.polaris_powerpac.const import DOMAIN
 from custom_components.polaris_powerpac.entity import PolarisPowerpacEntity
+from custom_components.polaris_powerpac.entity_utils.registry import async_book_entity_ids, async_follow_book_sensors
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import Event, callback
-from homeassistant.helpers import entity_registry as er
 
 if TYPE_CHECKING:
     from aiopolaris_powerpac import Journey
 
     from custom_components.polaris_powerpac.coordinator import LibraryData
     from homeassistant.helpers.typing import StateType
-
-# The unique ID suffix of a book's status sensor: `{entry_id}_{journey_id}_status`.
-BOOK_KEY_SUFFIX = "_status"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -41,21 +36,7 @@ class PolarisPowerpacSensor(SensorEntity, PolarisPowerpacEntity):
         """Follow the card's book sensors coming and going, when this sensor lists them."""
         await super().async_added_to_hass()
         if self.entity_description.books_fn is not None:
-            self.async_on_remove(
-                self.hass.bus.async_listen(
-                    er.EVENT_ENTITY_REGISTRY_UPDATED,
-                    self._async_book_sensors_changed,
-                    event_filter=self._is_book_sensor_event,
-                ),
-            )
-
-    @callback
-    def _is_book_sensor_event(self, event_data: er.EventEntityRegistryUpdatedData) -> bool:
-        return event_data[ATTR_ENTITY_ID].startswith("sensor.")
-
-    @callback
-    def _async_book_sensors_changed(self, _event: Event[er.EventEntityRegistryUpdatedData]) -> None:
-        self.async_write_ha_state()
+            self.async_on_remove(async_follow_book_sensors(self.hass, self.async_write_ha_state))
 
     @property
     def native_value(self) -> StateType | date | datetime:
@@ -74,10 +55,8 @@ class PolarisPowerpacSensor(SensorEntity, PolarisPowerpacEntity):
     def _book_entity_ids(self) -> list[str]:
         """Return the status sensors of the counted books, in the order the library lists them."""
         assert self.entity_description.books_fn is not None
-        registry = er.async_get(self.hass)
-        prefix = f"{self.coordinator.config_entry.entry_id}_"
-        return [
-            entity_id
-            for journey in self.entity_description.books_fn(self.coordinator.data)
-            if (entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"{prefix}{journey.id}{BOOK_KEY_SUFFIX}"))
-        ]
+        return async_book_entity_ids(
+            self.hass,
+            self.coordinator.config_entry.entry_id,
+            self.entity_description.books_fn(self.coordinator.data),
+        )

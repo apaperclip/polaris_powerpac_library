@@ -76,14 +76,16 @@
     "step": {
       "init": {
         "title": "Card options",
-        "description": "Fine-tune how the catalog's request statuses are read and when a book counts as due soon.",
+        "description": "Fine-tune how the catalog's request statuses are read, when a book counts as due soon, and whether your library blocks checkouts for overdue books.",
         "data": {
           "status_overrides": "Status label meanings",
-          "due_soon_days": "Due soon"
+          "due_soon_days": "Due soon",
+          "block_overdue_days": "Overdue days before checkouts are blocked"
         },
         "data_description": {
           "status_overrides": "Only needed when your library renamed a request status. Write Label=status pairs separated by commas, for example Active=pending. Statuses: {statuses}.",
-          "due_soon_days": "How many days before the due date a book counts as due soon."
+          "due_soon_days": "How many days before the due date a book counts as due soon.",
+          "block_overdue_days": "If your library stops you from checking out books once one is overdue by this many days, enter the number (for example 30). 0 means your library has no such rule."
         }
       }
     },
@@ -100,6 +102,19 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "checkouts_blocked": {
+        "name": "Checkouts blocked",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          },
+          "blocked_since": {
+            "name": "Blocked since"
+          }
+        }
+      }
+    },
     "sensor": {
       "last_successful_check": {
         "name": "Last successful check",
@@ -281,6 +296,17 @@
           },
           "returned_on": {
             "name": "Returned on"
+          },
+          "blocks_checkouts_on": {
+            "name": "Blocks checkouts on"
+          }
+        }
+      },
+      "checkouts_blocked_from": {
+        "name": "Checkouts blocked from",
+        "state_attributes": {
+          "title": {
+            "name": "Title"
           }
         }
       }

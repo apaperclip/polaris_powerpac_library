@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from .data import PolarisPowerpacConfigEntry
 
 PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
     Platform.SENSOR,
 ]
 

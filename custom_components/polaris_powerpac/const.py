@@ -13,6 +13,7 @@ CONF_LIBRARY_NAME: Final = "library_name"
 CONF_STATUS_OVERRIDES: Final = "status_overrides"
 CONF_DUE_SOON_DAYS: Final = "due_soon_days"
 DEFAULT_DUE_SOON_DAYS: Final = 2
+CONF_BLOCK_OVERDUE_DAYS: Final = "block_overdue_days"
 
 # The first successful check of a day reads everything; the later ones only the requests page.
 CHECK_HOURS: Final = (8, 12, 16)
@@ -21,3 +22,6 @@ REBUILD_HOUR: Final = 0
 REBUILD_MINUTE: Final = 1
 
 STORAGE_VERSION: Final = 1
+
+# The unique ID suffix of a book's status sensor: `{entry_id}_{journey_id}_status`.
+BOOK_KEY_SUFFIX: Final = "_status"

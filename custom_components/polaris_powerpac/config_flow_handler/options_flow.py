@@ -4,7 +4,12 @@ from typing import Any
 
 from aiopolaris_powerpac import HoldStatus
 
-from custom_components.polaris_powerpac.const import CONF_DUE_SOON_DAYS, CONF_STATUS_OVERRIDES, DEFAULT_DUE_SOON_DAYS
+from custom_components.polaris_powerpac.const import (
+    CONF_BLOCK_OVERDUE_DAYS,
+    CONF_DUE_SOON_DAYS,
+    CONF_STATUS_OVERRIDES,
+    DEFAULT_DUE_SOON_DAYS,
+)
 from homeassistant import config_entries
 
 from .schemas import get_options_schema
@@ -42,6 +47,7 @@ class PolarisPowerpacOptionsFlow(config_entries.OptionsFlowWithReload):
                     data={
                         CONF_STATUS_OVERRIDES: overrides,
                         CONF_DUE_SOON_DAYS: int(user_input.get(CONF_DUE_SOON_DAYS, DEFAULT_DUE_SOON_DAYS)),
+                        CONF_BLOCK_OVERDUE_DAYS: int(user_input.get(CONF_BLOCK_OVERDUE_DAYS, 0)),
                     },
                 )
 
@@ -49,6 +55,7 @@ class PolarisPowerpacOptionsFlow(config_entries.OptionsFlowWithReload):
         defaults = user_input or {
             CONF_STATUS_OVERRIDES: format_status_overrides(options.get(CONF_STATUS_OVERRIDES)),
             CONF_DUE_SOON_DAYS: options.get(CONF_DUE_SOON_DAYS, DEFAULT_DUE_SOON_DAYS),
+            CONF_BLOCK_OVERDUE_DAYS: options.get(CONF_BLOCK_OVERDUE_DAYS, 0),
         }
         return self.async_show_form(
             step_id="init",

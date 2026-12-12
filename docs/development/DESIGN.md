@@ -122,6 +122,7 @@ Tooling in the agent container: Python 3.13, `uv`, `git`, `rg`, Node. No `curl`
 | Unique ID                                     | **Decided:** SHA-256 of the card number (whitespace removed), nothing else — no host, URL, `ctx` or library name. Treated as personal data (redacted in diagnostics). Decision record `20261212-unique-id-hashed-card-number`.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Failed checks                                 | **Decided:** keep showing everything as of the last successful check (entities stay available); a **Last successful check** diagnostic sensor; a Repairs issue after a day without a successful check. A refused login still starts re-auth.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | To-do item titles                             | **Decided:** the same status emoji as the calendar, status first, no date (the item's due date shows it), e.g. `📬 Ready · Project Hail Mary`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Checkouts blocked                             | **Decided 2026-12-12:** some libraries block checkouts once a book is overdue by N days (the user's: 30). The catalog shows no block message, so it is calculated. Option "Overdue days before checkouts are blocked", **0 = off (default)**. When on: a `checkouts_blocked` problem binary sensor (attributes: `entity_id` of the blocking book sensors, `blocked_since`), a `checkouts_blocked_from` date sensor (earliest block date of the books on loan, attribute `title`), and `blocks_checkouts_on` on each book sensor. Overdue calendar titles mention it (§7.6). Turning the option off removes the two entities.                                                   |
 | Blueprints                                    | **Decided: not now.** Get the integration working first, then revisit; until then example automations in the docs only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Library or own client                         | **Decided:** this library, no `api/` package in the integration. Decision record `20261212-use-aiopolaris-powerpac`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Optional extras                               | **Decided: all yes** — finished books shown as completed items in the To-do lists (30 days); a `refresh` action (requests-only if today's full check already ran); Repairs issues (missing `ctx`, repeated parse errors); logbook entries (§7.8); HACS distribution.                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -521,6 +522,7 @@ with the stored PIN; a different card number is refused (`wrong_account`). The P
   (`active, pending, in_transit, ready, inactive, …`). For this user:
   `Active → pending`. (Possibly a simple text field `Active=pending, …`.)
 - due-soon days (default 2) → `Tracker(due_soon_days=…)`.
+- overdue days before checkouts are blocked (default 0 = the library has no such rule; §3).
 
 ### 7.4 Setup, coordinator, storage
 
@@ -718,6 +720,12 @@ Every counted book is active, so it always has a status sensor. Ended-but-still-
 requests (e.g. cancelled, kept ~14 days) are in no count sensor; they appear only
 in the Requested To-do list.
 
+**Checkouts blocked (decided, only while the option is above 0):** `binary_sensor.<entry>_checkouts_blocked`
+(`problem`; on while a book on loan is overdue by the limit or more; `entity_id` = the blocking books' status
+sensors, `blocked_since`) and `sensor.<entry>_checkouts_blocked_from` (`date`; the earliest due date + limit of
+the books on loan; `title`). Shared calculation in `utils/blocking.py`; crossing the limit is date-based, so the
+midnight rebuild turns the sensor on without a check.
+
 **Per-book entities (decided: one status sensor per book, no estimate sensor):**
 
 - Status: `SensorDeviceClass.ENUM`, `options=[s.value for s in JourneyState]`,
@@ -728,7 +736,8 @@ in the Requested To-do list.
   present (None when not applicable): author, checkout_date, due_date,
   renewals_left, can_renew, loaning_branch, placed_date, position, queue_length,
   pickup_location, estimated_ready /_earliest / _latest, copies_on_shelf,
-  copies_checked_out, ready_on, pickup_by, returned_on.
+  copies_checked_out, ready_on, pickup_by, returned_on, and `blocks_checkouts_on`
+  (due date + the blocking limit; None when the option is off or the book is not on loan).
 - No estimated-ready sensor (decided); the estimate is in the To-do list,
   calendar and the book's own status sensor.
 - Create for open journeys; when a journey finishes, remove the entity from the
@@ -757,22 +766,22 @@ the Store-backed tracker, so not limited by recorder retention).
 **Titles (decided):** status first, emoji per status, dates included, no author (author stays in
 the description). Day counts and "due tomorrow" count from today, so they change daily (midnight rebuild):
 
-| State                                   | Emoji | Example                                                                                   |
-| --------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
-| waiting                                 | ⏳    | `⏳ Waiting #3 of 9, ready ~Dec 20 · Project Hail Mary` (no estimate in the first 7 days) |
-| copy_found                              | 🔍    | `🔍 Copy found, ready ~Dec 14 · …`                                                        |
-| in_transit                              | 🚚    | `🚚 In transit, ready ~Dec 12 · …`                                                        |
-| suspended                               | ⏸️    | `⏸️ Suspended · …`                                                                        |
-| ready                                   | 📬    | `📬 Ready, pick up by Dec 2 · …`                                                          |
-| checked_out                             | 📖    | `📖 Due Dec 20 · …`                                                                       |
-| checked_out, due within `due_soon_days` | ⏰    | `⏰ Due tomorrow · …`                                                                     |
-| overdue                                 | ⚠️    | `⚠️ Overdue 3 days · …`                                                                   |
-| returned                                | ✅    | `✅ Returned Dec 18 · …`                                                                  |
-| unclaimed                               | 📭    | `📭 Not picked up · …`                                                                    |
-| expired                                 | ⌛    | `⌛ Expired · …`                                                                          |
-| cancelled                               | ❌    | `❌ Cancelled · …`                                                                        |
-| not_supplied                            | 🚫    | `🚫 Not supplied · …`                                                                     |
-| removed                                 | ❔    | `❔ Removed · …`                                                                          |
+| State                                   | Emoji | Example                                                                                                                                                              |
+| --------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| waiting                                 | ⏳    | `⏳ Waiting #3 of 9, ready ~Dec 20 · Project Hail Mary` (no estimate in the first 7 days)                                                                            |
+| copy_found                              | 🔍    | `🔍 Copy found, ready ~Dec 14 · …`                                                                                                                                   |
+| in_transit                              | 🚚    | `🚚 In transit, ready ~Dec 12 · …`                                                                                                                                   |
+| suspended                               | ⏸️    | `⏸️ Suspended · …`                                                                                                                                                   |
+| ready                                   | 📬    | `📬 Ready, pick up by Dec 2 · …`                                                                                                                                     |
+| checked_out                             | 📖    | `📖 Due Dec 20 · …`                                                                                                                                                  |
+| checked_out, due within `due_soon_days` | ⏰    | `⏰ Due tomorrow · …`                                                                                                                                                |
+| overdue                                 | ⚠️    | `⚠️ Overdue 3 days · …`; with the blocking option on: `⚠️ Overdue 25 days, blocks checkouts Jan 30 · …`, then `⛔ Overdue 31 days, checkouts blocked · …` (proposed) |
+| returned                                | ✅    | `✅ Returned Dec 18 · …`                                                                                                                                             |
+| unclaimed                               | 📭    | `📭 Not picked up · …`                                                                                                                                               |
+| expired                                 | ⌛    | `⌛ Expired · …`                                                                                                                                                     |
+| cancelled                               | ❌    | `❌ Cancelled · …`                                                                                                                                                   |
+| not_supplied                            | 🚫    | `🚫 Not supplied · …`                                                                                                                                                |
+| removed                                 | ❔    | `❔ Removed · …`                                                                                                                                                     |
 
 - Build titles in the integration from translation strings (library gives state,
   position, pickup_by, due_date, days_overdue, estimated_ready). The To-do items use

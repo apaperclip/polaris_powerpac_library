@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any
 from aiopolaris_powerpac import JourneyState
 from aiopolaris_powerpac.tracker import WAITING_STATES
 
+from custom_components.polaris_powerpac.const import BOOK_KEY_SUFFIX
 from custom_components.polaris_powerpac.entity import PolarisPowerpacEntity
+from custom_components.polaris_powerpac.utils.blocking import block_date, block_overdue_days
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-
-from .entity import BOOK_KEY_SUFFIX
 
 if TYPE_CHECKING:
     from datetime import date
@@ -100,7 +100,11 @@ class PolarisPowerpacBookStatusSensor(SensorEntity, PolarisPowerpacEntity):
         """Return the book's details."""
         journey = self._journey
         row = journey.as_row() if journey else {}
-        return {key: row.get(key) for key in ATTRIBUTES}
+        blocks = block_date(journey, block_overdue_days(self.coordinator.config_entry.options)) if journey else None
+        return {
+            **{key: row.get(key) for key in ATTRIBUTES},
+            "blocks_checkouts_on": blocks.isoformat() if blocks else None,
+        }
 
 
 @callback

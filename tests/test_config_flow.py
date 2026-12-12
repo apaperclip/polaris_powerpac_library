@@ -10,6 +10,7 @@ from pytest_homeassistant.common import MockConfigEntry, MockUser
 
 from custom_components.polaris_powerpac import async_setup_entry
 from custom_components.polaris_powerpac.const import (
+    CONF_BLOCK_OVERDUE_DAYS,
     CONF_CARD_NUMBER,
     CONF_DUE_SOON_DAYS,
     CONF_LIBRARY_NAME,
@@ -253,7 +254,11 @@ async def test_options_are_parsed_and_reload_once(
         result = await hass.config_entries.options.async_init(init_integration.entry_id)
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {CONF_STATUS_OVERRIDES: "Active=pending, Shipped = IN_TRANSIT", CONF_DUE_SOON_DAYS: 3},
+            {
+                CONF_STATUS_OVERRIDES: "Active=pending, Shipped = IN_TRANSIT",
+                CONF_DUE_SOON_DAYS: 3,
+                CONF_BLOCK_OVERDUE_DAYS: 30,
+            },
         )
         await hass.async_block_till_done()
 
@@ -261,6 +266,7 @@ async def test_options_are_parsed_and_reload_once(
     assert init_integration.options == {
         CONF_STATUS_OVERRIDES: {"Active": "pending", "Shipped": "in_transit"},
         CONF_DUE_SOON_DAYS: 3,
+        CONF_BLOCK_OVERDUE_DAYS: 30,
     }
     assert setup_entry.call_count == 1
 

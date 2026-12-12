@@ -5,7 +5,12 @@ from typing import Any
 
 import probatio
 
-from custom_components.polaris_powerpac.const import CONF_DUE_SOON_DAYS, CONF_STATUS_OVERRIDES, DEFAULT_DUE_SOON_DAYS
+from custom_components.polaris_powerpac.const import (
+    CONF_BLOCK_OVERDUE_DAYS,
+    CONF_DUE_SOON_DAYS,
+    CONF_STATUS_OVERRIDES,
+    DEFAULT_DUE_SOON_DAYS,
+)
 from homeassistant.helpers import selector
 
 
@@ -33,6 +38,18 @@ def get_options_schema(defaults: Mapping[str, Any]) -> probatio.Schema:
                 selector.NumberSelectorConfig(
                     min=1,
                     max=14,
+                    step=1,
+                    unit_of_measurement="days",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+            probatio.Optional(
+                CONF_BLOCK_OVERDUE_DAYS,
+                default=defaults.get(CONF_BLOCK_OVERDUE_DAYS, 0),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=365,
                     step=1,
                     unit_of_measurement="days",
                     mode=selector.NumberSelectorMode.BOX,

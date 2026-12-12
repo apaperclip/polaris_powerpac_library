@@ -1,5 +1,13 @@
 {
   "entity": {
+    "binary_sensor": {
+      "checkouts_blocked": {
+        "default": "mdi:book-lock",
+        "state": {
+          "off": "mdi:book-lock-open"
+        }
+      }
+    },
     "sensor": {
       "last_successful_check": {
         "default": "mdi:clock-check-outline"
@@ -51,6 +59,9 @@
           "not_supplied": "mdi:book-remove",
           "removed": "mdi:book-off"
         }
+      },
+      "checkouts_blocked_from": {
+        "default": "mdi:calendar-lock"
       }
     }
   },

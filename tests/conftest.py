@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 import hashlib
 import logging
 from typing import Any
@@ -25,6 +25,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, CONF_PIN, DOMAIN
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 CARD_NUMBER = "21234000001234"
 CATALOG_URL = "https://catalog.example.org/polaris/default.aspx?ctx=7.1033.0.0.1"
@@ -73,12 +74,26 @@ class FakeClient:
 class FakeCatalog:
     """Stands in for the catalog: the account `run_check` reads, and the errors it or the login raise."""
 
-    account: Account = field(default_factory=lambda: Account(checkouts=[], holds=[]))
+    account: Account = field(default_factory=lambda: FakeCatalog.default_account())
     error: PolarisError | None = None
     catalog_error: Exception | None = None
     login_error: Exception | None = None
     scopes: list[CheckScope] = field(default_factory=list)
     logins: int = 0
+
+    @staticmethod
+    def default_account() -> Account:
+        """
+        Build the account a card starts with: one book due in eight days and one request waiting in line.
+
+        Returns:
+            The account.
+
+        """
+        return Account(
+            checkouts=[FakeCatalog.loan(1, dt_util.now().date() + timedelta(days=8))],
+            holds=[FakeCatalog.request(1)],
+        )
 
     def client(self, url: str, *_: Any, **__: Any) -> FakeClient:
         """

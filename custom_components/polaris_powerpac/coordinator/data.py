@@ -24,3 +24,13 @@ class LibraryData:
     last_scope: CheckScope | None
     last_error: str | None
     failing_since: datetime | None
+
+    def journey(self, journey_id: str) -> Journey | None:
+        """
+        Find one book's journey.
+
+        Returns:
+            The journey, or None once it is no longer in the data.
+
+        """
+        return next((journey for journey in self.journeys if journey.id == journey_id), None)

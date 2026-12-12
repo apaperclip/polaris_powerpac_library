@@ -117,6 +117,118 @@
             "name": "Last full check"
           }
         }
+      },
+      "checked_out": {
+        "name": "Checked out",
+        "state_attributes": {
+          "books": {
+            "name": "Books"
+          }
+        }
+      },
+      "overdue": {
+        "name": "Overdue",
+        "state_attributes": {
+          "books": {
+            "name": "Books"
+          }
+        }
+      },
+      "requests_waiting": {
+        "name": "Requests waiting",
+        "state_attributes": {
+          "books": {
+            "name": "Books"
+          }
+        }
+      },
+      "requests_ready": {
+        "name": "Ready for pickup",
+        "state_attributes": {
+          "books": {
+            "name": "Books"
+          }
+        }
+      },
+      "next_due_date": {
+        "name": "Next due date",
+        "state_attributes": {
+          "title": {
+            "name": "Title"
+          },
+          "can_renew": {
+            "name": "Can be renewed"
+          },
+          "renewals_left": {
+            "name": "Renewals left"
+          }
+        }
+      },
+      "next_ready_estimate": {
+        "name": "Next estimated ready date",
+        "state_attributes": {
+          "title": {
+            "name": "Title"
+          },
+          "position": {
+            "name": "Position in line"
+          },
+          "queue_length": {
+            "name": "People in line"
+          },
+          "estimate_method": {
+            "name": "Estimated from",
+            "state": {
+              "actual": "Ready now",
+              "in_transit": "In transit",
+              "pending": "Copy found",
+              "available_now": "Copies on the shelf",
+              "observed_rate": "How fast the line moves",
+              "model": "Copies and loan period"
+            }
+          },
+          "estimated_earliest": {
+            "name": "Earliest"
+          },
+          "estimated_latest": {
+            "name": "Latest"
+          },
+          "copies_on_shelf": {
+            "name": "Copies on the shelf"
+          },
+          "copies_checked_out": {
+            "name": "Copies checked out"
+          }
+        }
+      },
+      "avg_wait_days": {
+        "name": "Average wait"
+      },
+      "avg_kept_days": {
+        "name": "Average time kept"
+      },
+      "on_time_percent": {
+        "name": "Returned on time"
+      },
+      "books_returned": {
+        "name": "Books returned"
+      },
+      "book_status": {
+        "state": {
+          "waiting": "⏳ Waiting",
+          "copy_found": "🔍 Copy found",
+          "in_transit": "🚚 In transit",
+          "suspended": "⏸️ Suspended",
+          "ready": "📬 Ready for pickup",
+          "checked_out": "📖 Checked out",
+          "overdue": "⚠️ Overdue",
+          "returned": "✅ Returned",
+          "cancelled": "❌ Cancelled",
+          "expired": "⌛ Expired",
+          "unclaimed": "📭 Not picked up",
+          "not_supplied": "🚫 Not supplied",
+          "removed": "❔ Removed"
+        }
       }
     }
   },

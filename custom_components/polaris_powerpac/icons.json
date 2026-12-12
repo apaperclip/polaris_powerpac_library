@@ -3,6 +3,54 @@
     "sensor": {
       "last_successful_check": {
         "default": "mdi:clock-check-outline"
+      },
+      "checked_out": {
+        "default": "mdi:book-open-page-variant"
+      },
+      "overdue": {
+        "default": "mdi:book-alert"
+      },
+      "requests_waiting": {
+        "default": "mdi:book-clock"
+      },
+      "requests_ready": {
+        "default": "mdi:book-check"
+      },
+      "next_due_date": {
+        "default": "mdi:calendar-clock"
+      },
+      "next_ready_estimate": {
+        "default": "mdi:calendar-question"
+      },
+      "avg_wait_days": {
+        "default": "mdi:timer-sand"
+      },
+      "avg_kept_days": {
+        "default": "mdi:book-clock-outline"
+      },
+      "on_time_percent": {
+        "default": "mdi:calendar-check"
+      },
+      "books_returned": {
+        "default": "mdi:book-arrow-left"
+      },
+      "book_status": {
+        "default": "mdi:book",
+        "state": {
+          "waiting": "mdi:book-clock",
+          "copy_found": "mdi:book-search",
+          "in_transit": "mdi:truck-delivery",
+          "suspended": "mdi:book-cancel",
+          "ready": "mdi:book-check",
+          "checked_out": "mdi:book-open-page-variant",
+          "overdue": "mdi:book-alert",
+          "returned": "mdi:book-arrow-left",
+          "cancelled": "mdi:book-remove",
+          "expired": "mdi:book-remove",
+          "unclaimed": "mdi:book-remove",
+          "not_supplied": "mdi:book-remove",
+          "removed": "mdi:book-off"
+        }
       }
     }
   },

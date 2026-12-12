@@ -25,6 +25,8 @@ class PolarisPowerpacSensor(SensorEntity, PolarisPowerpacEntity):
     """Sensor backed by one value of the coordinator's data."""
 
     entity_description: PolarisPowerpacSensorEntityDescription
+    # The book lists are bulk data for dashboards; recording them would bloat the history.
+    _unrecorded_attributes = frozenset({"books"})
 
     @property
     def native_value(self) -> StateType | date | datetime:

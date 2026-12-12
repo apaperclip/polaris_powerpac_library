@@ -6,7 +6,6 @@ from typing import Final
 LOGGER: Logger = getLogger(__package__)
 
 DOMAIN: Final = "polaris_powerpac"
-ATTRIBUTION: Final = "Data from your library's Polaris PowerPAC catalog"
 
 CONF_CARD_NUMBER: Final = "card_number"
 CONF_PIN: Final = "pin"

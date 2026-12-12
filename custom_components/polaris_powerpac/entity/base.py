@@ -2,7 +2,6 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.polaris_powerpac.const import ATTRIBUTION
 from custom_components.polaris_powerpac.coordinator import PolarisPowerpacDataUpdateCoordinator
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -13,13 +12,12 @@ if TYPE_CHECKING:
 
 class PolarisPowerpacEntity(CoordinatorEntity[PolarisPowerpacDataUpdateCoordinator]):
     """
-    Base entity providing device info, unique ID and attribution.
+    Base entity providing device info and unique ID.
 
     One device per config entry, which is one library card. The unique ID is `{entry_id}_{key}`: the card number
     behind the entry's own unique ID is personal data and stays out of the entity registry.
     """
 
-    _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
 
     def __init__(

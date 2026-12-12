@@ -42,19 +42,19 @@ not load them, read the `SKILL.md` before starting that kind of task.
 Style rules are `.agents/instructions/<name>.instructions.md`. A `haci-*` skill's own rules sit beside the
 `blueprint.*` ones as `haci.<topic>`, so list that directory.
 
-| Working on                                                      | Skill                    | Style rules                                            |
-| --------------------------------------------------------------- | ------------------------ | ------------------------------------------------------ |
-| an entity platform or an individual entity                      | `haci-entity-platform`   | `blueprint.entities`                                   |
-| a service action                                                | `haci-service-action`    | `blueprint.service_actions`, `blueprint.services_yaml` |
-| config flow, options, reauth, discovery; `manifest.json`        | `haci-config-flow`       | `blueprint.config_flow`, `blueprint.manifest`          |
-| the coordinator, the API client, debugging; diagnostics         | `haci-coordinator-debug` | `blueprint.coordinator`, `blueprint.diagnostics`       |
-| translations, `icons.json`                                      | `haci-translations`      | `blueprint.translations`                               |
-| what users see: states, attributes, options, help text          | `haci-user-experience`   | —                                                      |
-| tests                                                           | `haci-testing`           | `blueprint.tests`                                      |
-| repair issues and flows; anything that breaks existing installs | `haci-breaking-changes`  | `blueprint.repairs`                                    |
-| a Quality Scale audit or pre-release review                     | `haci-quality-review`    | —                                                      |
-| deprecation warnings, verifying an API is current               | `haci-modern-apis`       | —                                                      |
-| publishing in the Marketplace                                   | `haci-marketplace`       | —                                                      |
+| Working on                                                      | Skill                    | Style rules                                                                      |
+| --------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------- |
+| an entity platform or an individual entity                      | `haci-entity-platform`   | `blueprint.entities`                                                             |
+| a service action                                                | `haci-service-action`    | `blueprint.service_actions`, `blueprint.services_yaml`                           |
+| config flow, options, reauth, discovery; `manifest.json`        | `haci-config-flow`       | `blueprint.config_flow`, `blueprint.manifest`, `polaris_powerpac.config_flow`    |
+| the coordinator, the API client, debugging; diagnostics         | `haci-coordinator-debug` | `blueprint.coordinator`, `blueprint.diagnostics`, `polaris_powerpac.coordinator` |
+| translations, `icons.json`                                      | `haci-translations`      | `blueprint.translations`                                                         |
+| what users see: states, attributes, options, help text          | `haci-user-experience`   | —                                                                                |
+| tests                                                           | `haci-testing`           | `blueprint.tests`                                                                |
+| repair issues and flows; anything that breaks existing installs | `haci-breaking-changes`  | `blueprint.repairs`                                                              |
+| a Quality Scale audit or pre-release review                     | `haci-quality-review`    | —                                                                                |
+| deprecation warnings, verifying an API is current               | `haci-modern-apis`       | —                                                                                |
+| publishing in the Marketplace                                   | `haci-marketplace`       | —                                                                                |
 
 | Working on                                             | Skill                                                                      | Style rules                |
 | ------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------- |

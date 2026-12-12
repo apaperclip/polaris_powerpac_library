@@ -1,236 +1,98 @@
 # Configuration Reference
 
-This document describes all configuration options and settings available in the Polaris PowerPAC Library custom integration.
+Everything you can set for a library card, and how the card's data is kept current.
 
-## Integration Configuration
+## Setup
 
-### Initial Setup Options
+| Field               | Required  | Description                                                                    |
+| ------------------- | --------- | ------------------------------------------------------------------------------ |
+| Catalog address     | Yes       | Any page of your library's Polaris PowerPAC catalog, or the library's homepage |
+| Library card number | Yes       | The number on your card; spaces are ignored                                    |
+| PIN                 | Yes       | Stored encrypted; never written to the log                                     |
+| Name                | Yes       | Prefilled with your name and the card's last four digits                       |
+| Library name        | Sometimes | Asked only when another card comes from a different catalog                    |
 
-These options are configured during initial setup via the Home Assistant UI.
+A card can be added once; adding it again ends with "already added".
 
-#### Connection Settings
+## Options
 
-| Option      | Type    | Required | Default | Description                                  |
-| ----------- | ------- | -------- | ------- | -------------------------------------------- |
-| **Host**    | string  | Yes      | -       | Hostname or IP address of the device/service |
-| **Port**    | integer | No       | 8080    | Connection port                              |
-| **API Key** | string  | Yes\*    | -       | Authentication key or token                  |
-| **Use SSL** | boolean | No       | false   | Enable HTTPS connection                      |
+Select **Configure** on the card's entry.
 
-\*Required if the device/service requires authentication.
+| Option                                    | Default | Description                                                                                   |
+| ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| Status label meanings                     | empty   | `Label=status` pairs for request statuses your library renamed                                |
+| Due soon                                  | 2 days  | Days before the due date a book counts as due soon (`⏰` titles, the `due_soon` event)        |
+| Overdue days before checkouts are blocked | 0       | Days overdue after which your library blocks checkouts; 0 means your library has no such rule |
 
-#### Update Settings
+### Status label meanings
 
-| Option   | Type   | Required | Default  | Description                                |
-| -------- | ------ | -------- | -------- | ------------------------------------------ |
-| **Name** | string | No       | "Device" | Friendly name for the integration instance |
+Libraries can rename the request statuses Polaris shows. Some use **Active** for "a copy was found" where standard
+Polaris means "waiting in line". If your catalog's request page explains its statuses and one differs, map it:
 
-### Options Flow (Reconfiguration)
-
-After initial setup, you can modify settings:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find "Polaris PowerPAC Library"
-3. Click **Configure**
-4. Modify settings
-5. Click **Submit**
-
-**Available options:**
-
-- Filter replacement threshold: the remaining filter life, in percent, below which the filter replacement warning turns on
-- Name/identifier
-- Connection timeout
-- Additional features (device-specific)
-
-## Entity Configuration
-
-### Entity Customization
-
-Customize entities via the UI or `configuration.yaml`:
-
-#### Via Home Assistant UI
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon
-4. Modify:
-   - Entity ID
-   - Name
-   - Icon
-   - Device class (for applicable entities)
-   - Area assignment
-
-#### Via configuration.yaml
-
-```yaml
-homeassistant:
-  customize:
-    sensor.device_name_sensor:
-      friendly_name: "Custom Sensor Name"
-      icon: mdi:custom-icon
-      unit_of_measurement: "units"
+```text
+Active=pending
 ```
 
-### Disabling Entities
+The statuses you can map to: `active` (waiting in line), `pending` (copy found), `in_transit`, `ready`, `inactive`
+(suspended), `unclaimed`, `not_supplied`, `expired`, `cancelled`.
 
-If you don't need certain entities:
+### Checkouts blocked
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find the entity
-3. Click it, then click **Settings** icon
-4. Toggle **Enable entity** off
+Set this when your library stops a card from checking out once a book is overdue by a number of days. The catalog does
+not show the block, so the integration calculates it from the due dates. While it is set, the card gets a
+**Checkouts blocked** problem sensor and a **Checkouts blocked from** date sensor, and each book sensor shows the day it
+would block checkouts. Setting it back to 0 removes the two sensors.
 
-Disabled entities won't update or consume resources.
+## Reconfigure
+
+**Reconfigure** in the card's ⋮ menu changes the catalog address, for example when the library moves its catalog. It
+logs in once with the stored PIN. The card number cannot change: a different card is a new entry.
+
+## A changed PIN
+
+When the library refuses the stored PIN, the checks stop and Home Assistant shows **Authentication expired** for the
+card. Select it and enter the new PIN.
+
+## Checks
+
+| Time                | Reads                                                        |
+| ------------------- | ------------------------------------------------------------ |
+| 8:00                | Everything                                                   |
+| 12:00, 16:00        | The requests page only; skipped while no request is open     |
+| Just after midnight | Nothing; dates, day counts and estimates move to the new day |
+
+The times follow Home Assistant's time zone and cannot be changed. For other times, turn off **Enable polling for
+changes** in the entry's system options and call `polaris_powerpac.refresh_data` from an automation.
+
+A check that fails keeps everything as it was at the last successful check; the next scheduled check tries again.
 
 ## Actions
 
-The integration provides the following actions:
+### `polaris_powerpac.refresh_data` (Check library now)
 
-### `polaris_powerpac.refresh_data`
+| Field             | Description      |
+| ----------------- | ---------------- |
+| `config_entry_id` | The library card |
 
-Fetch the current device state immediately instead of waiting for the next poll.
+Checks now with the same rule as the schedule. A call within 5 minutes of the last check does not contact the catalog.
+Returns `checked` (whether the catalog was asked), `success`, `scope` (`full` or `requests`) and `last_success`.
 
-**Action data:**
+### `polaris_powerpac.get_copy_status` (Get copy status)
 
-| Parameter         | Type   | Required | Description                        |
-| ----------------- | ------ | -------- | ---------------------------------- |
-| `config_entry_id` | string | Yes      | The configuration entry to refresh |
+| Field             | Description                                                   |
+| ----------------- | ------------------------------------------------------------- |
+| `config_entry_id` | The library card whose catalog to ask                         |
+| `bib_id`          | The title's catalog record number, shown on the book's sensor |
 
-The action returns `refreshed_at`, `success` and `value_count`, so an automation can react to
-whether the refresh actually produced data.
+Returns the title, author, ISBNs, copies owned and available, current requests, copy counts by status, a summary such
+as `87 copies: 63 checked out, 11 held, 7 in transit, 6 on order`, and availability per branch.
 
-**Example:**
+## Diagnostics
 
-```yaml
-action: polaris_powerpac.refresh_data
-data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
+**Download diagnostics** in the card's ⋮ menu shows the state of the checks and the card's stored history. The card
+number, PIN, catalog address and your name are removed; the history still lists your books, so review it before
+sharing.
 
-### Using actions in automations
+## Removing a card
 
-```yaml
-automation:
-  - alias: "Refresh at sunset"
-    trigger:
-      - trigger: sun
-        event: sunset
-    action:
-      - action: polaris_powerpac.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-## Advanced Configuration
-
-### Multiple Instances
-
-You can add multiple instances of this integration for different devices:
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Polaris PowerPAC Library"
-4. Configure with different connection details
-
-Each instance creates separate entities with unique entity IDs.
-
-### Network Configuration
-
-If the device is on a different network or behind a firewall:
-
-- Ensure ports are open (default: 8080)
-- Configure port forwarding if needed
-- Consider VPN for remote access
-- Some devices may require static IP addresses
-
-### Polling Behavior
-
-The integration polls the device at a fixed interval chosen to suit it; the interval is not configurable. To fetch
-the current state sooner, call the `refresh_data` action, or use Home Assistant's
-[polling options](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) to disable
-polling and drive updates from an automation.
-
-## Diagnostic Data
-
-The integration provides diagnostic data for troubleshooting:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find "Polaris PowerPAC Library"
-3. Click on the device
-4. Click **Download Diagnostics**
-
-Diagnostic data includes:
-
-- Connection status
-- Last update timestamp
-- API response data
-- Entity states
-- Error history
-
-**Privacy note:** Diagnostic data may contain sensitive information. Review before sharing.
-
-## Blueprints
-
-The integration works with Home Assistant Blueprints for reusable automations:
-
-### Example Blueprint
-
-```yaml
-blueprint:
-  name: Polaris PowerPAC Library Alert
-  description: Send notification when sensor exceeds threshold
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: polaris_powerpac
-    threshold:
-      name: Threshold
-      selector:
-        number:
-          min: 0
-          max: 100
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: notify.notify
-    data:
-      message: "Sensor exceeded threshold!"
-```
-
-## Configuration Examples
-
-See [EXAMPLES.md](./EXAMPLES.md) for complete automation and dashboard examples.
-
-## Troubleshooting Configuration
-
-### Config Entry Fails to Load
-
-If the integration fails to load after configuration:
-
-1. Check Home Assistant logs for errors
-2. Verify connection details are correct
-3. Test connectivity from Home Assistant to the device
-4. Try removing and re-adding the integration
-
-### Options Don't Save
-
-If configuration changes aren't persisted:
-
-1. Check for validation errors in the UI
-2. Ensure values are within allowed ranges
-3. Review logs for detailed error messages
-4. Try restarting Home Assistant
-
-## Related Documentation
-
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [Examples](./EXAMPLES.md) - Automation and dashboard examples
-- [GitHub Issues](https://github.com/apaperclip/polaris_powerpac_library/issues) - Report problems
+Deleting the entry deletes the card's stored history and its notices.

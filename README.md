@@ -28,38 +28,41 @@ Uncomment and customize these badges if you want to use them:
 
 ## ✨ Features
 
-- **Easy Setup**: Simple configuration through the UI - no YAML required
-- **Air Quality Monitoring**: Track AQI and PM2.5 levels in real-time
-- **Filter Management**: Monitor filter life and get replacement alerts
-- **Smart Control**: Adjust fan speed, target humidity, and operating modes
-- **Child Lock**: Safety feature to prevent accidental changes
+Track your library checkouts, requests and due dates from a Polaris PowerPAC catalog — the online catalog many
+public libraries run (web addresses like `…/polaris/…aspx`).
+
+- **Checked out and Requested lists**: two To-do lists with one item per book, due on its due date, its pick-up-by
+  date, or its estimated ready date.
+- **Calendars**: every book's journey from request to return, as one entry per book (**Books**) or one entry per
+  stage (**Book stages**).
+- **A sensor per book** with its status (`⏳ Waiting`, `📬 Ready for pickup`, `📖 Checked out`, …) and its dates:
+  due date, renewals left, position in line, estimated ready date, pick-up-by date.
+- **Summary sensors**: books checked out, overdue, waiting and ready for pickup, the next due date and the next
+  estimated ready date, and how long requests usually take.
+- **Estimated ready dates** for requests, learned from how fast your place in line moves.
+- **Checkouts blocked warning** for libraries that block a card once a book is overdue for a set number of days.
+- **Events and logbook entries** for automations: a request became ready, a book was renewed, a book is due soon.
+- **Gentle on the library's website**: three checks a day, one page at a time, never retried after a refused login.
 
 <details>
 <summary><strong>Setup and maintenance features</strong></summary>
 
-- **Diagnostic Info**: View filter life, runtime hours, and device statistics
-- **Reconfigurable**: Change credentials anytime without removing the integration
-- **Options Flow**: Choose when the filter replacement warning turns on
-- **Custom Actions**: Advanced control with built-in actions
+- **One entry per library card**, named after you and the card's last digits; cards from different libraries get the
+  library's name.
+- **Repairs** tell you when checks keep failing or the catalog address lacks the library code.
+- **Diagnostics** with the card number, PIN and your name removed.
+- Works from its stored history when the catalog is down; nothing disappears over a failed check.
 
 </details>
 
 **This integration will set up the following platforms.**
 
-| Platform        | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| `sensor`        | Air quality index (AQI), PM2.5, filter life, and runtime |
-| `binary_sensor` | API connection status and filter replacement alert       |
-| `switch`        | Child lock and LED display controls                      |
-| `select`        | Fan speed selection (Low/Medium/High/Auto)               |
-| `number`        | Target humidity setting (30-80%)                         |
-| `button`        | Reset filter timer after replacement                     |
-| `fan`           | Air purifier fan control with speed settings             |
-
-> [!TIP]
-> **Interactive Demo:** The entities are interconnected for demonstration.
-> Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
-> Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
+| Platform        | Description                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `todo`          | Checked out, Requested                                                                     |
+| `calendar`      | Books (one entry per book), Book stages (one entry per stage)                              |
+| `sensor`        | Summary sensors, one status sensor per book, last successful check, checkouts blocked from |
+| `binary_sensor` | Checkouts blocked (only when your library blocks overdue cards)                            |
 
 ## 🚀 Quick Start
 
@@ -73,7 +76,7 @@ In the Marketplace, open this repository and select **Download**. It loads right
 
 Click the button below to open this repository in the Marketplace:
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=polaris_powerpac_library&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=apaperclip&repository=polaris_powerpac_library&category=integration)
 
 An installation made through HACS earlier carries over to the Marketplace on its own.
 
@@ -92,244 +95,152 @@ If you prefer not to use the Marketplace:
 </details>
 <!-- ha-marketplace:exclude-end -->
 
-### Step 2: Add and Configure the Integration
-
-**Important:** Install the integration first (see Step 1).
-
-#### Option 1: One-Click Setup (Quick)
-
-Click the button below to open the configuration dialog:
+### Step 2: Add Your Library Card
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=polaris_powerpac)
 
-Follow the setup wizard:
+Or go to **Settings** → **Devices & services** → **Add integration** and search for **Polaris PowerPAC Library**.
 
-1. Enter your username
-2. Enter your password
-3. Click Submit
+1. **Catalog address**: open your library's online catalog from the library's website and copy the address of any
+   catalog page. It should contain `ctx=` — that part tells the catalog which library you belong to.
+2. **Library card number** and **PIN**: the integration logs in once to check them.
+3. **Name**: prefilled with your name and the card's last four digits; it starts the card's entity IDs.
 
-That's it! The integration will start loading your data.
+> [!WARNING]
+> The catalog locks a card for 5 minutes after 5 wrong PINs. The integration never retries a refused PIN by itself.
 
-#### Option 2: Manual Configuration
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **"+ Add Integration"**
-3. Search for "Polaris PowerPAC Library"
-4. Follow the same setup steps as Option 1
+Add each family member's card the same way; every card is its own entry.
 
 ### Step 3: Adjust Settings (Optional)
 
-After setup, you can adjust options:
+Select **Configure** on the card's entry:
 
-1. Go to **Settings** → **Devices & Services**
-2. Find **Polaris PowerPAC Library**
-3. Click **Configure** to adjust:
-   - Update interval (how often to refresh data)
-   - Enable debug logging
+| Option                                    | Default | What it does                                                                                               |
+| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| Status label meanings                     | empty   | Only if your library renamed a request status, e.g. `Active=pending` where "Active" means a copy was found |
+| Due soon                                  | 2 days  | How many days before the due date a book counts as due soon                                                |
+| Overdue days before checkouts are blocked | 0 (off) | If your library blocks checkouts once a book is this many days overdue, enter the number (for example 30)  |
 
-You can also **Reconfigure** your credentials anytime without removing the integration.
+## When the catalog is checked
 
-### Step 4: Start Using!
+| Time (Home Assistant's time zone) | What is read                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| 8:00                              | Everything: checked out books, requests, copy counts                          |
+| 12:00 and 16:00                   | Only the requests page, for books that became ready; skipped with no requests |
+| Just after midnight               | Nothing — dates, day counts and estimates move on to the new day              |
 
-The integration creates several entities for your air purifier:
-
-- **Sensors**: Air quality index, PM2.5 levels, filter life remaining, total runtime
-- **Binary Sensors**: API connection status, filter replacement alert
-- **Switches**: Child lock, LED display control
-- **Select**: Fan speed (Low/Medium/High/Auto)
-- **Number**: Target humidity (30-80%)
-- **Button**: Reset filter timer
-- **Fan**: Air purifier fan control
-
-Find all entities in **Settings** → **Devices & Services** → **Polaris PowerPAC Library** → click on the device.
+The first successful check of a day reads everything, so a failed 8:00 check is repeated in full at 12:00. Each check
+logs in, reads its pages one at a time and logs out. To check at other times, turn off **Enable polling for changes**
+in the entry's system options and call **Check library now** from an automation.
 
 ## Available Entities
 
+Entity IDs start with the card's name, for example `sensor.jane_1234_requests_waiting`.
+
+### To-do lists
+
+- **Checked out**: books you have, soonest due first, titled like `⚠️ Overdue 3 days · Title` or
+  `⏰ Due tomorrow · Title`. Returned books stay as completed items for 30 days.
+- **Requested**: your requests, ready ones first, titled like `📬 Ready · Title` or `⏳ Waiting #3 of 9 · Title`.
+
+The lists are read-only: books change in the catalog, not in Home Assistant.
+
+### Calendars
+
+- **Books**: one entry per book from the day you requested it to the day it is due or returned, titled with where it
+  is now: `⏳ Waiting #3 of 9, ready ~Dec 20 · Title`, `📖 Due Jan 2 · Title`, `✅ Returned Jan 5, 3 days late · Title`.
+- **Book stages**: one entry per stage, so past stages show the book's history:
+  `⏳ Waited 8 days` → `🚚 In transit` → `📬 Ready` → `📖 Due Jan 2`.
+
+Both calendars are offered while their styles are compared; one may be removed before version 1.0.
+
 ### Sensors
 
-- **Air Quality Index (AQI)**: Real-time air quality measurement (0-500 scale)
-  - Includes air quality category (Good/Moderate/Unhealthy/etc.)
-  - Health recommendations based on current AQI
-- **PM2.5**: Fine particulate matter concentration in µg/m³
-- **Filter Life Remaining** (Diagnostic): Shows remaining filter life as percentage
-- **Total Runtime** (Diagnostic): Total operating hours of the device
+| Sensor                    | Shows                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Checked out               | Books you have; **Books** lists their status sensors                                  |
+| Overdue                   | Books past their due date                                                             |
+| Requests waiting          | Requests still in line, found, or on their way                                        |
+| Ready for pickup          | Requests waiting for you at the library                                               |
+| Next due date             | The earliest due date, with the book's title and renewals left                        |
+| Next estimated ready date | When the next request should be ready, with the book and how the estimate was made    |
+| Average wait              | How long your requests take to become ready                                           |
+| Average time kept         | How long you keep a book                                                              |
+| Returned on time          | Share of books returned by their due date                                             |
+| Books returned            | Books returned so far                                                                 |
+| Last successful check     | (Diagnostic) when the catalog last answered, and whether it was a full check          |
+| Checkouts blocked from    | The earliest day an overdue book blocks checkouts, and which book (only when enabled) |
 
-### Binary Sensors
+**One sensor per book**, named after its title, shows the book's status and carries its details: author, due date,
+renewals left, checked out on and at, requested on, position in line, pickup location, estimated ready date, pick up by,
+returned on, and its catalog record number. It is removed the day after the book is returned or the request ended.
 
-- **API Connection**: Shows whether the connection to the API is active
-  - On: Connected and receiving data
-  - Off: Connection lost or authentication failed
-  - Shows update interval and API endpoint information
-- **Filter Replacement Needed**: Alerts when filter needs replacement
-  - Shows estimated days remaining
-  - Turns on when filter life is low
+### Binary sensor
 
-### Switches
+- **Checkouts blocked** (only when **Overdue days before checkouts are blocked** is set): on while a book is overdue by
+  that many days or more; **Books** lists the books causing it.
 
-- **Child Lock**: Prevents accidental button presses on the device
-  - Icon changes based on state (locked/unlocked)
-- **LED Display**: Enable/disable the LED display
-  - Disabled by default - enable in entity settings if needed
+## Actions
 
-### Select
+### `polaris_powerpac.refresh_data` — Check library now
 
-- **Fan Speed**: Choose from Low, Medium, High, or Auto
-  - Icon changes dynamically based on selected speed
-  - Auto mode adjusts speed based on air quality
-  - Syncs bidirectionally with the Air Purifier fan entity
-
-### Number
-
-- **Target Humidity**: Set desired humidity level (30-80%)
-  - Adjustable in 5% increments
-  - Displayed as a slider in the UI
-
-### Button
-
-- **Reset Filter Timer**: Reset the filter life to 100%
-  - Press to reset after replacing the filter
-  - Instantly updates the Filter Life Remaining sensor
-
-### Fan
-
-- **Air Purifier**: Control the air purifier fan speed and power
-  - Three speed levels: Low, Medium, High
-  - Syncs bidirectionally with the Fan Speed select entity
-  - Turn on/off functionality
-
-## Custom Actions
-
-The integration provides actions for advanced automation:
-
-### `polaris_powerpac.your_action_name`
-
-Perform a custom action (customize this for your needs).
-
-<details>
-<summary><strong>Example</strong></summary>
-
-```yaml
-action: polaris_powerpac.your_action_name
-data:
-  # Add your parameters here
-```
-
-</details>
-
-### `polaris_powerpac.refresh_data`
-
-Manually refresh data from the API without waiting for the update interval.
-
-<details>
-<summary><strong>Example</strong></summary>
+Checks the card's catalog now: everything if today's 8:00 check has not succeeded yet, otherwise only the requests. A
+call within 5 minutes of the last check is answered from the stored data.
 
 ```yaml
 action: polaris_powerpac.refresh_data
 data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A # your config entry; the action editor lets you pick it
+  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A # pick the card in the action editor
 ```
 
-</details>
+### `polaris_powerpac.get_copy_status` — Get copy status
 
-Use these actions in automations or scripts for more control.
+Looks up any title's copies by status and branch, and how many requests are on it. Uses the catalog's public pages.
 
-## Configuration Options
+```yaml
+action: polaris_powerpac.get_copy_status
+data:
+  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+  bib_id: "1234567" # Catalog record number, shown on the book's sensor
+response_variable: copies
+```
 
-### During Setup
+## Events
 
-| Name     | Required | Description           |
-| -------- | -------- | --------------------- |
-| Username | Yes      | Your account username |
-| Password | Yes      | Your account password |
-
-### After Setup (Options)
-
-You can change these anytime by clicking **Configure**:
-
-| Name             | Default | Description                |
-| ---------------- | ------- | -------------------------- |
-| Update Interval  | 1 hour  | How often to refresh data  |
-| Enable Debugging | Off     | Enable extra debug logging |
+Every change the catalog shows is fired as an event for automations, named `polaris_powerpac_<event>`: `checked_out`,
+`renewed`, `due_date_changed`, `due_soon`, `became_overdue`, `returned`, `return_reverted`, `request_placed`,
+`request_status_changed`, `request_ready`, `request_fulfilled`, `request_cancelled`, `request_expired`,
+`request_unclaimed`, `request_not_supplied` and `request_removed`. Each carries `config_entry_id`, `record_id`,
+`title`, `on` and the event's details. See [docs/user/EXAMPLES.md](docs/user/EXAMPLES.md).
 
 ## Troubleshooting
 
-### Authentication Issues
+### The PIN was refused
 
-#### Reauthentication
+When your library changes your PIN, the next check is refused and Home Assistant shows **Authentication expired**
+for the card. Select it and enter the new PIN. The integration does not try again by itself, so the card is not locked.
 
-If your credentials expire or change, Home Assistant will automatically prompt you to reauthenticate:
+### The catalog moved
 
-1. Go to **Settings** → **Devices & Services**
-2. Look for **"Action Required"** or **"Configuration Required"** message on the integration
-3. Click **"Reconfigure"** or follow the prompt
-4. Enter your updated credentials
-5. Click Submit
+Select **Reconfigure** in the card's ⋮ menu and enter the new catalog address. The card and its history stay.
 
-The integration will automatically resume normal operation with the new credentials.
+### Data looks old
 
-#### Manual Credential Update
+The **Last successful check** sensor shows when the catalog last answered. When checks fail, everything keeps showing
+as of that check; after a day of failures a notice appears under **Settings** → **Repairs**.
 
-You can also update credentials at any time without waiting for an error:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Polaris PowerPAC Library**
-3. Click the **3 dots menu** → **Reconfigure**
-4. Enter new username/password
-5. Click Submit
-
-#### Connection Status
-
-Monitor your connection status with the **API Connection** binary sensor:
-
-- **On** (Connected): Integration is receiving data normally
-- **Off** (Disconnected): Connection lost or authentication failed
-  - Check the binary sensor attributes for diagnostic information
-  - Verify credentials if authentication failed
-  - Check network connectivity
-
-### Enable Debug Logging
-
-To enable debug logging for this integration, add a `logger` entry to your `configuration.yaml`:
-
-<details>
-<summary><strong>Debug logging configuration</strong></summary>
+### Enable debug logging
 
 ```yaml
 logger:
   default: info
   logs:
     custom_components.polaris_powerpac: debug
+    aiopolaris_powerpac: debug
 ```
 
-</details>
-
-<details>
-<summary><strong>Download diagnostics</strong></summary>
-
-1. Go to **Settings** → **Devices & Services** → **Polaris PowerPAC Library**
-2. Open the **3 dots menu** and select **Download diagnostics**
-
-</details>
-
-### Common Issues
-
-#### Authentication Errors
-
-If you receive authentication errors:
-
-1. Verify your username and password are correct
-2. Check that your account has the necessary permissions
-3. Wait for the automatic reauthentication prompt, or manually reconfigure
-4. Check the API Connection binary sensor for status
-
-#### Device Not Responding
-
-If your device is not responding:
-
-1. Check the **API Connection** binary sensor - it should be "On"
-2. Check your network connection
-3. Verify the device is powered on
-4. Check the integration diagnostics (see **Download diagnostics** above)
+To share what happens, use **Download diagnostics** in the card's ⋮ menu: card number, PIN, catalog address and your
+name are removed, but it contains your books.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -443,12 +354,12 @@ script/develop          # Home Assistant runs at http://localhost:8123
 > details rather than implying checks that were not performed. See the blueprint's [`AI_POLICY.md`](AI_POLICY.md) for
 > guidance.
 >
-> - **AI assistance:** limited / substantial / predominant
-> - **Human review:** complete / partial / spot-checked / not performed
-> - **Automated tests:** [describe or state "not performed"]
-> - **Real-device or service testing:** [describe or state "not performed"]
-> - **Work behind it:** [devices or accounts tested, how long it has been maintained, or state "not stated"]
-> - **Maturity and known limitations:** [describe]
+> - **AI assistance:** predominant — the integration and the [aiopolaris-powerpac](https://github.com/apaperclip/aiopolaris_powerpac) library it uses were written with an AI coding agent
+> - **Human review:** [maintainer: complete / partial / spot-checked / not performed]
+> - **Automated tests:** the integration's test suite runs against a fake catalog (no network); the library has its own suite against anonymised pages from a real catalog
+> - **Real-device or service testing:** [maintainer: describe, or state "not performed"]
+> - **Work behind it:** [maintainer: describe, or state "not stated"]
+> - **Maturity and known limitations:** pre-release (0.x). Built against one library's Polaris PowerPAC catalog (version 8.1); other PowerPAC catalogs may differ. Only printed books and other physical items; e-books from OverDrive/Libby are not included.
 >
 > If you encounter unexpected behavior, please [open an issue](../../issues) on GitHub.
 >
@@ -474,7 +385,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40apaperclip-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/apaperclip/polaris_powerpac_library.svg?style=for-the-badge
 [releases]: https://github.com/apaperclip/polaris_powerpac_library/releases
-[user_profile]: https://github.com/jpawlowski
+[user_profile]: https://github.com/apaperclip
 
 <!-- Optional badge definitions - uncomment if needed:
 [buymecoffee]: https://www.buymeacoffee.com/jpawlowski

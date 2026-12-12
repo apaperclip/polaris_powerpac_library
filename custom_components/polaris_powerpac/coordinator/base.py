@@ -1,9 +1,17 @@
 """Data update coordinator for polaris_powerpac: scheduled checks against the stored tracker."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from aiopolaris_powerpac import CheckScope, PolarisAuthError, PolarisError, Tracker, run_check, summary
+from aiopolaris_powerpac import (
+    CheckScope,
+    PolarisAuthError,
+    PolarisError,
+    PolarisParseError,
+    Tracker,
+    run_check,
+    summary,
+)
 
 from custom_components.polaris_powerpac.const import (
     CHECK_HOURS,
@@ -16,11 +24,20 @@ from custom_components.polaris_powerpac.const import (
 )
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .data import LibraryData
+
+# Repairs: what the user can act on. Issue IDs end in the entry ID, one issue per card.
+ISSUE_MISSING_LIBRARY_CODE = "missing_library_code"
+ISSUE_CATALOG_CHANGED = "catalog_changed"
+ISSUE_CHECKS_FAILING = "checks_failing"
+# A page the library cannot read this many checks in a row points at a changed catalog, not a hiccup.
+PARSE_ERRORS_FOR_ISSUE = 3
+FAILING_FOR_ISSUE = timedelta(days=1)
 
 if TYPE_CHECKING:
     from aiopolaris_powerpac import CheckResult, PolarisClient
@@ -65,6 +82,8 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
         self.failing_since: datetime | None = None
         # When the catalog was last asked, whether or not it answered; the refresh action's rate limit reads it.
         self.last_check_attempt: datetime | None = None
+        self.last_warnings: list[str] = []
+        self._parse_errors = 0
         self._startup = True
 
     def _new_tracker(self, data: dict[str, Any] | None) -> Tracker:
@@ -155,6 +174,9 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
         return self._build(today)
 
     def _failed(self, today: date, exception: PolarisError) -> LibraryData:
+        self._parse_errors = self._parse_errors + 1 if isinstance(exception, PolarisParseError) else 0
+        if self._parse_errors >= PARSE_ERRORS_FOR_ISSUE:
+            self._create_issue(ISSUE_CATALOG_CHANGED, ir.IssueSeverity.ERROR)
         if self.last_success is None:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
@@ -165,6 +187,8 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
             self.failing_since = now
             LOGGER.info("Library check failed, keeping the data of the last successful check: %s", exception)
         self.last_error = str(exception)
+        if now - self.failing_since >= FAILING_FOR_ISSUE:
+            self._create_issue(ISSUE_CHECKS_FAILING, ir.IssueSeverity.WARNING)
         return self._build(today)
 
     async def _async_succeeded(self, result: CheckResult) -> None:
@@ -175,6 +199,10 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
             self.last_full_check = now
         self.last_error = None
         self.failing_since = None
+        self.last_warnings = list(result.warnings)
+        self._parse_errors = 0
+        self._delete_issue(ISSUE_CATALOG_CHANGED)
+        self._delete_issue(ISSUE_CHECKS_FAILING)
         await self.store.async_save(self._stored())
         for event in result.events:
             self.hass.bus.async_fire(
@@ -187,6 +215,31 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
                     **event.data,
                 },
             )
+
+    @callback
+    def async_check_library_code(self) -> None:
+        """Raise a repair issue while the catalog address lacks the library code, without which requests go unseen."""
+        if self.client.ctx:
+            self._delete_issue(ISSUE_MISSING_LIBRARY_CODE)
+        else:
+            self._create_issue(ISSUE_MISSING_LIBRARY_CODE, ir.IssueSeverity.WARNING)
+
+    def _issue_id(self, issue: str) -> str:
+        return f"{issue}_{self.config_entry.entry_id}"
+
+    def _create_issue(self, issue: str, severity: ir.IssueSeverity) -> None:
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._issue_id(issue),
+            is_fixable=False,
+            severity=severity,
+            translation_key=issue,
+            translation_placeholders={"name": self.config_entry.title},
+        )
+
+    def _delete_issue(self, issue: str) -> None:
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id(issue))
 
     def _stored(self) -> dict[str, Any]:
         return {
@@ -209,6 +262,13 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
             last_error=self.last_error,
             failing_since=self.failing_since,
         )
+
+
+@callback
+def async_delete_issues(hass: HomeAssistant, entry_id: str) -> None:
+    """Remove every repair issue of a card, when the card itself is removed."""
+    for issue in (ISSUE_MISSING_LIBRARY_CODE, ISSUE_CATALOG_CHANGED, ISSUE_CHECKS_FAILING):
+        ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry_id}")
 
 
 def _parse_datetime(value: Any) -> datetime | None:

@@ -359,5 +359,19 @@
         }
       }
     }
+  },
+  "issues": {
+    "missing_library_code": {
+      "title": "Requests of {name} cannot be counted in line",
+      "description": "The catalog address of {name} has no library code (ctx=). Without it, the catalog does not show how many people are waiting for a title, so estimates for your requests are less accurate.\n\nOpen your library's catalog from its own website, copy the address of any catalog page (it contains `ctx=`), and enter it with **Reconfigure** on the card's entry."
+    },
+    "catalog_changed": {
+      "title": "The catalog of {name} can no longer be read",
+      "description": "The last checks of {name} got pages from the catalog that could not be read; the catalog's layout has probably changed. Books and requests stay as they were at the last successful check.\n\nCheck for an update of this integration. If none fixes it, please report it on the integration's issue tracker."
+    },
+    "checks_failing": {
+      "title": "{name} has not been checked for a day",
+      "description": "No check of {name} has succeeded for a day, so its books and requests may be out of date. The checks keep trying at their usual times.\n\nIf the catalog works in your browser, look at the Home Assistant log for messages from this integration."
+    }
   }
 }

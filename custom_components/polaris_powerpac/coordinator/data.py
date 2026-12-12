@@ -34,3 +34,27 @@ class LibraryData:
 
         """
         return next((journey for journey in self.journeys if journey.id == journey_id), None)
+
+    def journey_for_record(self, record_id: str) -> Journey | None:
+        """
+        Find the book a library event is about.
+
+        Events name the loan or request record; a loan that came from a request belongs to the request's journey.
+
+        Returns:
+            The journey, or None once it is no longer in the data.
+
+        """
+        return next(
+            (
+                journey
+                for journey in self.journeys
+                if record_id
+                in {
+                    journey.id,
+                    journey.loan.id if journey.loan else None,
+                    journey.request.id if journey.request else None,
+                }
+            ),
+            None,
+        )

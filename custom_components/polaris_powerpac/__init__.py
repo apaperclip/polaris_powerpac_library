@@ -17,6 +17,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .const import CONF_CARD_NUMBER, CONF_PIN, CONF_STATUS_OVERRIDES, DOMAIN, STORAGE_VERSION
 from .coordinator import PolarisPowerpacDataUpdateCoordinator
+from .coordinator.base import async_delete_issues
 from .data import PolarisPowerpacData
 from .service_actions import async_setup_services
 
@@ -72,6 +73,7 @@ async def async_setup_entry(
     )
 
     await coordinator.async_load()
+    coordinator.async_check_library_code()
     await coordinator.async_config_entry_first_refresh()
     for unsubscribe in coordinator.async_schedule():
         entry.async_on_unload(unsubscribe)
@@ -91,5 +93,6 @@ async def async_remove_entry(
     hass: HomeAssistant,
     entry: PolarisPowerpacConfigEntry,
 ) -> None:
-    """Delete the card's stored history along with its entry."""
+    """Delete the card's stored history and its repair issues along with its entry."""
     await _store(hass, entry).async_remove()
+    async_delete_issues(hass, entry.entry_id)

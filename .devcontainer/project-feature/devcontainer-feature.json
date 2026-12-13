@@ -2,11 +2,16 @@
   "id": "project-feature",
   "version": "1.0.0",
   "name": "Project requirements",
-  "description": "VS Code extensions this project requires for every contributor, and the pi agent's config from the host; see docs/development/CUSTOMIZATION.md.",
+  "description": "VS Code extensions this project requires for every contributor, the pi agent's config from the host, and the aiopolaris_powerpac working copy from the host folder in POLARIS_LIB_DIR; see docs/development/CUSTOMIZATION.md and LIBRARY_WORKSPACE.md.",
   "mounts": [
     {
       "source": "${localEnv:HOME}/pi/library",
       "target": "/home/vscode/.pi/agent",
+      "type": "bind"
+    },
+    {
+      "source": "${localEnv:POLARIS_LIB_DIR}",
+      "target": "/workspaces/aiopolaris_powerpac",
       "type": "bind"
     }
   ],

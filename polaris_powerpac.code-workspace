@@ -1,0 +1,14 @@
+{
+  "folders": [
+    { "name": "polaris_powerpac_library (integration)", "path": "." },
+    { "name": "aiopolaris_powerpac (library)", "path": "../aiopolaris_powerpac" }
+  ],
+  "settings": {
+    "search.exclude": {
+      "fixtures": true
+    },
+    "files.watcherExclude": {
+      "**/aiopolaris_powerpac/fixtures/**": true
+    }
+  }
+}

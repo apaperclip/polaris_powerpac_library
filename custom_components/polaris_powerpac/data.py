@@ -8,10 +8,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from aiopolaris_powerpac import PolarisClient
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.loader import Integration
 
-    from .api import PolarisPowerpacApiClient
     from .coordinator import PolarisPowerpacDataUpdateCoordinator
 
 
@@ -22,6 +23,6 @@ type PolarisPowerpacConfigEntry = ConfigEntry[PolarisPowerpacData]
 class PolarisPowerpacData:
     """Runtime data stored on the config entry after a successful setup."""
 
-    client: PolarisPowerpacApiClient
+    client: PolarisClient
     coordinator: PolarisPowerpacDataUpdateCoordinator
     integration: Integration

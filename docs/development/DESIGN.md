@@ -38,7 +38,8 @@
 - Plus a few summary sensors + a calendar + **one status sensor per book** (decided).
   The user explicitly does **not** want "tens of entities per book".
   Count sensors (`checked_out`, `overdue`, `requests_waiting`, `requests_ready`)
-  carry exactly the books they count as a `books` attribute (§7.5b).
+  list the status sensors of exactly the books they count in an `entity_id`
+  attribute, like a group; each book's details are on its own sensor (§7.5b).
 - **One config entry = one library card**, titled `<HA user's name> ••<last 4>`;
   a library name is asked for only when cards come from different catalogs (§7.3).
 - Never use the user's real credentials from the agent session. The catalog locks
@@ -48,16 +49,16 @@
 
 ## 1. Project status and where things are
 
-| Item                                | Location / state                                                                                                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Library source                      | `/workspace/aiopolaris-powerpac/src/aiopolaris_powerpac/`                                                                                                                |
-| Library tests                       | `/workspace/aiopolaris-powerpac/tests/` (`uv run pytest -q`)                                                                                                             |
-| Library version                     | `0.10.0` (`pyproject.toml`)                                                                                                                                              |
-| PyPI                                | **Published:** `aiopolaris-powerpac` 0.10.0 (from tag `v0.10.0`). The integration pins it (§11).                                                                         |
-| Integration                         | This repository, created from the ha-integration-blueprint; still the blueprint's example code until it is scaffolded.                                                   |
-| User run instructions               | `/workspace/aiopolaris-powerpac/RUN_LOCALLY.md` (throwaway Docker container)                                                                                             |
-| Library README                      | `/workspace/aiopolaris-powerpac/README.md`                                                                                                                               |
-| Real (scrubbed) dumps from the user | `/workspace/aiopolaris-powerpac/fixtures/` — git-ignored, contains the user's reading list. **Do not copy into any repo.** Anonymised versions are in `tests/fixtures/`. |
+| Item                                | Location / state                                                                                                                                                                                                                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library source                      | `/workspace/aiopolaris-powerpac/src/aiopolaris_powerpac/`                                                                                                                                                                                                                                 |
+| Library tests                       | `/workspace/aiopolaris-powerpac/tests/` (`uv run pytest -q`)                                                                                                                                                                                                                              |
+| Library version                     | `0.10.0` (`pyproject.toml`)                                                                                                                                                                                                                                                               |
+| PyPI                                | **Published:** `aiopolaris-powerpac` 0.10.0 (from tag `v0.10.0`). The integration pins it (§11).                                                                                                                                                                                          |
+| Integration                         | This repository. All planned features are built (branch `feat/library-integration`, 2026-12-12): coordinator, config flow, sensors, To-do lists, calendars A and B, actions, diagnostics, Repairs, logbook, the blocked-checkouts warning. Real-account testing by the user is under way. |
+| User run instructions               | `/workspace/aiopolaris-powerpac/RUN_LOCALLY.md` (throwaway Docker container)                                                                                                                                                                                                              |
+| Library README                      | `/workspace/aiopolaris-powerpac/README.md`                                                                                                                                                                                                                                                |
+| Real (scrubbed) dumps from the user | `/workspace/aiopolaris-powerpac/fixtures/` — git-ignored, contains the user's reading list. **Do not copy into any repo.** Anonymised versions are in `tests/fixtures/`.                                                                                                                  |
 
 Tooling in the agent container: Python 3.13, `uv`, `git`, `rg`, Node. No `curl`
 (use Python `urllib`). Docker image defined in `/workspace/dockerfile`.
@@ -105,7 +106,7 @@ Tooling in the agent container: Python 3.13, `uv`, `git`, `rg`, Node. No `curl`
 | Organisation                                  | Two groups, **Checked out** and **Requested**, each listing books with status, dates and forecast dates — presented as **two read-only To-do lists** (§7.5).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Config entry                                  | **One config entry = one library card** (decided). A family adds the integration once per card; each entry has its own client, login, Store, device and entities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Card naming                                   | Config entry title (= device name = entity ID prefix) prefilled as the **HA user's name + last 4 digits**, e.g. `Jane ••1234`; user can edit it. When the user already has a card from a **different catalog**, the flow **asks for a library name** and appends it, e.g. `Jane ••1234 Example Library`. No library change needed. Details §7.3 step 6.                                                                                                                                                                                                                                                                                                                        |
-| Count sensors' book lists                     | Each count sensor (`checked_out`, `overdue`, `requests_waiting`, `requests_ready`) has a `books` attribute with **exactly the books it counts** (state = `len(books)`). No separate `requested` sensor; the full Requested view is the To-do list. Ended-but-listed requests appear only there.                                                                                                                                                                                                                                                                                                                                                                                |
+| Count sensors' book lists                     | **Revised 2026-12-12:** each count sensor (`checked_out`, `overdue`, `requests_waiting`, `requests_ready`) lists the **status sensors** of exactly the books it counts in an `entity_id` attribute, like a group (`expand()` works); state = number of entries. The book's dates and details are attributes of its **own status sensor**. Replaces the earlier `books` row lists ("option 1"), which made the count sensors carry ~35 fields per book. No separate `requested` sensor; the full Requested view is the To-do list. Ended-but-listed requests appear only there.                                                                                                 |
 | Entities                                      | 2 To-do lists + few summary sensors + calendar + **one status sensor per book** (decided; the user was OK with 1–2 per book, never tens).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Calendar                                      | **Decided (trial): both** — calendar **A** (one entry per book, retitled as it moves) and calendar **B** (one entry per stage) as two calendar entities, so the user can compare them; one is dropped before 1.0. Titles and emoji §7.6.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Waiting-book calendar text                    | Only what affects place in line + estimate (position, copies on shelf / checked out, estimated ready date).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -120,7 +121,8 @@ Tooling in the agent container: Python 3.13, `uv`, `git`, `rg`, Node. No `curl`
 | Status label meanings                         | **Decided: manual `status_overrides` for now**; auto-learning from the Requests page status key later (needs a sample of that HTML from the user).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Unique ID                                     | **Decided:** SHA-256 of the card number (whitespace removed), nothing else — no host, URL, `ctx` or library name. Treated as personal data (redacted in diagnostics). Decision record `20261212-unique-id-hashed-card-number`.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Failed checks                                 | **Decided:** keep showing everything as of the last successful check (entities stay available); a **Last successful check** diagnostic sensor; a Repairs issue after a day without a successful check. A refused login still starts re-auth.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| To-do item titles                             | **Decided:** the same status emoji as the calendar, status first, no date (the item's due date shows it), e.g. `📬 Ready · Project Hail Mary`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| To-do item titles                             | **Decided:** the same status emoji as the calendar; **book title first, then the status** (revised 2026-12-12, was status first); no date (the item's due date shows it), e.g. `Project Hail Mary · 📬 Ready`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Checkouts blocked                             | **Decided 2026-12-12:** some libraries block checkouts once a book is overdue by N days (the user's: 30). The catalog shows no block message, so it is calculated. Option "Overdue days before checkouts are blocked", **0 = off (default)**. When on: a `checkouts_blocked` problem binary sensor (attributes: `entity_id` of the blocking book sensors, `blocked_since`), a `checkouts_blocked_from` date sensor (earliest block date of the books on loan, attribute `title`), and `blocks_checkouts_on` on each book sensor. Overdue calendar titles mention it (§7.6). Turning the option off removes the two entities.                                                   |
 | Blueprints                                    | **Decided: not now.** Get the integration working first, then revisit; until then example automations in the docs only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Library or own client                         | **Decided:** this library, no `api/` package in the integration. Decision record `20261212-use-aiopolaris-powerpac`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Optional extras                               | **Decided: all yes** — finished books shown as completed items in the To-do lists (30 days); a `refresh` action (requests-only if today's full check already ran); Repairs issues (missing `ctx`, repeated parse errors); logbook entries (§7.8); HACS distribution.                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -134,8 +136,9 @@ trial, the title format in §7.6, the same emoji in To-do items, and no blueprin
 
 Also decided on 2026-12-12:
 
-- **Reconfigure step:** keep the blueprint's, so the PIN (and the catalog URL) can be changed without re-adding the
-  card; the same card only (§7.3).
+- **Reconfigure step:** keep the blueprint's, to change the catalog URL without re-adding the card; the same card
+  only. **A new PIN goes through reauth** (HA's rule: reconfigure is not for login changes), which starts when the
+  catalog refuses the stored PIN (§7.3).
 - **Estimates in the copy found / in transit titles** (`🚚 In transit, ready ~Dec 12`): yes (§7.6).
 
 - **Refresh action:** ID `refresh_data` (the blueprint's; returns `success` / `refreshed_at`), shown as
@@ -509,15 +512,19 @@ homepage), library card number, PIN (`password` selector).
 **Re-auth** (`async_step_reauth` / `reauth_confirm`): ask for PIN (and card),
 validate with `login()`, refuse a different card (`wrong_account`), `async_update_reload_and_abort`.
 
-**Reconfigure** (decided, `async_step_reconfigure`): change the PIN and the catalog URL at any time, validated
-the same way as the user step; a different card number is refused (`wrong_account`).
+**Reconfigure** (decided, `async_step_reconfigure`): change the catalog URL at any time, validated by one login
+with the stored PIN; a different card number is refused (`wrong_account`). The PIN is not a reconfigure field
+(HA's rule); a changed PIN is entered in the reauth flow once the catalog refuses the old one.
 
 **Options flow:**
 
 - `status_overrides` — UI as label → state pairs; offer `HoldStatus` values
   (`active, pending, in_transit, ready, inactive, …`). For this user:
-  `Active → pending`. (Possibly a simple text field `Active=pending, …`.)
+  `Active → pending`. **As built:** one text field `Active=copy_found, …`; it takes the names the integration shows
+  (`waiting`, `copy_found`, `in_transit`, `ready`, `suspended`, `not_picked_up`, `not_supplied`, `expired`,
+  `cancelled`) or the standard Polaris names, stores the standard ones, and shows the friendly ones when reopened.
 - due-soon days (default 2) → `Tracker(due_soon_days=…)`.
+- overdue days before checkouts are blocked (default 0 = the library has no such rule; §3).
 
 ### 7.4 Setup, coordinator, storage
 
@@ -610,8 +617,12 @@ def _build_data(self, today, result):
 - Journeys' dates and estimates depend on `today`: also rebuild data (no catalog
   request) just after midnight, e.g. `async_track_time_change(hour=0, minute=1)`
   → `async_set_updated_data(self._build_data(today, None))`.
-- Keep one `PolarisClient` per entry for the entry's lifetime (session cookie
-  reuse avoids logins).
+- Keep one `PolarisClient` per entry for the entry's lifetime.
+- **Log out after every catalog check** (decided 2026-12-12), whether it succeeded
+  or failed: checks are hours apart, so the catalog session would have expired
+  anyway; after `logout()` the client logs in straight away instead of being
+  bounced to the login page first, and no session stays open on the library's
+  server. Typical requests-only check: login (2) + requests page + logout = 4.
 
 ### 7.5 Checked out / Requested lists — two To-do list entities (RECOMMENDED, agreed)
 
@@ -619,10 +630,10 @@ The user wants the integration organised by **Checked out** and **Requested**,
 each listing the books with status, dates and forecast dates, without many
 entities. HA's `todo` platform fits: list UI, due dates, sorting, built in.
 
-| Entity                                     | Items from                   | Item `due`                                                                                   | Item `summary`                                                                                                        | Item `description`                                                                                                                                                                     |
-| ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `todo.<entry>_checked_out` ("Checked out") | `tracker.checked_out(today)` | `journey.key_date` (due date)                                                                | status-first title with the calendar emoji, no date (**decided**), e.g. `📖 Checked out · …`, `⚠️ Overdue 3 days · …` | e.g. "Checked out Dec 2 at Main Library · 10 renewals left · 1 waiting" built from `as_row()` (checkout_date, loaning_branch, renewals_left/can_renew, current_requests, days_overdue) |
-| `todo.<entry>_requested` ("Requested")     | `tracker.requested(today)`   | `journey.key_date` (pick-up-by when ready, else estimated ready; None during the first week) | status-first title with the calendar emoji, no date (**decided**), e.g. `⏳ Waiting #3 of 9 · …`, `📬 Ready · …`      | `journey.description()` (already the simplified waiting / ready text)                                                                                                                  |
+| Entity                                     | Items from                   | Item `due`                                                                                   | Item `summary`                                                                                                 | Item `description`                                                                                                                                                                     |
+| ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `todo.<entry>_checked_out` ("Checked out") | `tracker.checked_out(today)` | `journey.key_date` (due date)                                                                | title-first with the calendar emoji, no date (**decided**), e.g. `… · 📖 Checked out`, `… · ⚠️ Overdue 3 days` | e.g. "Checked out Dec 2 at Main Library · 10 renewals left · 1 waiting" built from `as_row()` (checkout_date, loaning_branch, renewals_left/can_renew, current_requests, days_overdue) |
+| `todo.<entry>_requested` ("Requested")     | `tracker.requested(today)`   | `journey.key_date` (pick-up-by when ready, else estimated ready; None during the first week) | title-first with the calendar emoji, no date (**decided**), e.g. `… · ⏳ Waiting #3 of 9`, `… · 📬 Ready`      | `journey.description()` (already the simplified waiting / ready text)                                                                                                                  |
 
 - `uid = journey.id`; `status = TodoItemStatus.NEEDS_ACTION` for open items.
 - **Decided:** show `tracker.recently_finished(today, days=30)` as
@@ -664,23 +675,19 @@ where the coordinator's data includes
 `checked_out=tracker.checked_out(today)`, `requested=tracker.requested(today)`,
 `recently_finished=tracker.recently_finished(today, days=N)`.
 
-**Complement — tables in Markdown cards (decided: "option 1"):** each count
-sensor carries the books it counts as a `books` attribute, so a sensor's number
-always equals the length of its list (see the summary sensor table in §7.5b).
-There is **no** separate `requested` sensor; the full Requested view is the
-To-do list. `books: [j.as_row() for j in …]` (≈1 KB per book, well under the
-16 KB attribute limit for ~10 books; trim keys if lists get long). Dashboard:
+**Complement — tables in Markdown cards (revised):** each count sensor lists the
+status sensors of the books it counts in an `entity_id` attribute, so its number
+always equals the length of that list, and each book sensor carries the book's
+details (§7.5b). There is **no** separate `requested` sensor; the full Requested
+view is the To-do list. Dashboard:
 
 ```jinja
-| Book | Status | Date |
+| Book | Status | Estimated ready |
 |---|---|---|
-{% for b in state_attr('sensor.<entry>_requests_waiting', 'books') -%}
-| {{ b.title }} | {{ b.status_text or b.state }} | {{ b.key_date or 'estimating…' }} |
+{% for b in expand(state_attr('sensor.<entry>_requests_waiting', 'entity_id')) -%}
+| {{ b.name }} | {{ states(b.entity_id) }} | {{ b.attributes.estimated_ready or 'estimating…' }} |
 {% endfor %}
 ```
-
-Consider excluding the `books` attribute from the recorder
-(`_unrecorded_attributes = frozenset({"books"})`) to avoid bloating history.
 
 ### 7.5b Other entities
 
@@ -698,34 +705,47 @@ configuration_url=<catalog base url>)`.
 
 **Summary sensors (recommended)** from `summary()`:
 
-| Key                     | Value                                                                                                          | Device class / unit / state class                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `checked_out`           | int; `books` = `checked_out(today)` (incl. overdue)                                                            | – / – / measurement                                                         |
-| `overdue`               | int; `books` = those with `state == overdue`                                                                   | measurement                                                                 |
-| `requests_waiting`      | int; `books` = `requested(today)` with `state in WAITING_STATES` (waiting, copy found, in transit, suspended)  | measurement                                                                 |
-| `requests_ready`        | int; `books` = `requested(today)` with `state == ready`                                                        | measurement                                                                 |
-| `next_due_date`         | date                                                                                                           | `date` (attributes: title, can_renew, renewals_left)                        |
-| `next_ready_estimate`   | date                                                                                                           | `date` (attributes: title, position, method, earliest, latest, copy counts) |
-| `avg_wait_days`         | float                                                                                                          | `duration`, `d`, measurement                                                |
-| `avg_kept_days`         | float                                                                                                          | `duration`, `d`, measurement                                                |
-| `on_time_percent`       | float                                                                                                          | `%`, measurement                                                            |
-| `books_returned`        | int                                                                                                            | `total_increasing` (careful if prune lowers it → prefer `measurement`)      |
-| `last_successful_check` | datetime of the last check that loaded (**decided**); attributes: `scope` (full / requests), `last_full_check` | `timestamp`, `EntityCategory.DIAGNOSTIC`                                    |
+| Key                     | Value                                                                                                                               | Device class / unit / state class                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `checked_out`           | int; `entity_id` = status sensors of `checked_out(today)` (incl. overdue)                                                           | – / – / measurement                                                         |
+| `overdue`               | int; `entity_id` = status sensors of those with `state == overdue`                                                                  | measurement                                                                 |
+| `requests_waiting`      | int; `entity_id` = status sensors of `requested(today)` with `state in WAITING_STATES` (waiting, copy found, in transit, suspended) | measurement                                                                 |
+| `requests_ready`        | int; `entity_id` = status sensors of `requested(today)` with `state == ready`                                                       | measurement                                                                 |
+| `next_due_date`         | date                                                                                                                                | `date` (attributes: title, can_renew, renewals_left)                        |
+| `next_ready_estimate`   | date                                                                                                                                | `date` (attributes: title, position, method, earliest, latest, copy counts) |
+| `avg_wait_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                |
+| `avg_kept_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                |
+| `on_time_percent`       | float                                                                                                                               | `%`, measurement                                                            |
+| `books_returned`        | int                                                                                                                                 | `total_increasing` (careful if prune lowers it → prefer `measurement`)      |
+| `last_successful_check` | datetime of the last check that loaded (**decided**); attributes: `scope` (full / requests), `last_full_check`                      | `timestamp`, `EntityCategory.DIAGNOSTIC`                                    |
 
-Rule for the four `books` attributes: **the sensor's state must equal
-`len(books)`** (add a test). The lists keep the order of `checked_out()` /
-`requested()`. Ended-but-still-listed requests (e.g. cancelled, kept ~14 days)
-are in no count sensor; they appear only in the Requested To-do list. Mark
-`books` unrecorded (`_unrecorded_attributes`).
+Rule for the four `entity_id` lists: **the sensor's state must equal their
+length** (tested). They keep the order of `checked_out()` / `requested()`, and
+are rewritten when a book sensor is added to or removed from the entity registry.
+Every counted book is active, so it always has a status sensor. Ended-but-still-listed
+requests (e.g. cancelled, kept ~14 days) are in no count sensor; they appear only
+in the Requested To-do list.
+
+**Checkouts blocked (decided, only while the option is above 0):** `binary_sensor.<entry>_checkouts_blocked`
+(`problem`; on while a book on loan is overdue by the limit or more; `entity_id` = the blocking books' status
+sensors, `blocked_since`) and `sensor.<entry>_checkouts_blocked_from` (`date`; the earliest due date + limit of
+the books on loan; `title`). Shared calculation in `utils/blocking.py`; crossing the limit is date-based, so the
+midnight rebuild turns the sensor on without a check.
 
 **Per-book entities (decided: one status sensor per book, no estimate sensor):**
 
 - Status: `SensorDeviceClass.ENUM`, `options=[s.value for s in JourneyState]`,
   state `journey.state`, `unique_id=f"{entry_id}_{journey.id}_status"`.
   Its state changes give the per-book history graph and the logbook's status
-  entries (§7.8). Name = book title; consider emoji in the translated states.
+  entries (§7.8). Name = book title; the translated states carry the status emoji.
+- Attributes (revised): the book's facts as dates, never countdowns, always all
+  present (None when not applicable): author, checkout_date, due_date,
+  renewals_left, can_renew, loaning_branch, placed_date, position, queue_length,
+  pickup_location, estimated_ready /_earliest / _latest, copies_on_shelf,
+  copies_checked_out, ready_on, pickup_by, returned_on, and `blocks_checkouts_on`
+  (due date + the blocking limit; None when the option is off or the book is not on loan).
 - No estimated-ready sensor (decided); the estimate is in the To-do list,
-  calendar and the `requests_waiting` books attribute.
+  calendar and the book's own status sensor.
 - Create for open journeys; when a journey finishes, remove the entity from the
   registry at the **next day's** check (decided), so the final change
   ("Returned", "Cancelled", ...) is recorded first. History graph only covers
@@ -749,34 +769,34 @@ the Store-backed tracker, so not limited by recorder retention).
 - **B:** one per `j.stages()` item, summary from the title rules below, `description=stage.text`, `uid=f"{j.id}_{i}"`.
 - **C:** A plus one-day events from `j.timeline` (`step.text`). Not chosen.
 
-**Titles (decided):** status first, emoji per status, dates included, no author (author stays in
-the description). Day counts and "due tomorrow" count from today, so they change daily (midnight rebuild):
+**Titles (decided):** **book title first, then the status** (revised 2026-12-12, was status first), emoji per
+status, dates included, no author (author stays in the description). Day counts and "due tomorrow" count from today, so they change daily (midnight rebuild):
 
-| State                                   | Emoji | Example                                                                                   |
-| --------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
-| waiting                                 | ⏳    | `⏳ Waiting #3 of 9, ready ~Dec 20 · Project Hail Mary` (no estimate in the first 7 days) |
-| copy_found                              | 🔍    | `🔍 Copy found, ready ~Dec 14 · …`                                                        |
-| in_transit                              | 🚚    | `🚚 In transit, ready ~Dec 12 · …`                                                        |
-| suspended                               | ⏸️    | `⏸️ Suspended · …`                                                                        |
-| ready                                   | 📬    | `📬 Ready, pick up by Dec 2 · …`                                                          |
-| checked_out                             | 📖    | `📖 Due Dec 20 · …`                                                                       |
-| checked_out, due within `due_soon_days` | ⏰    | `⏰ Due tomorrow · …`                                                                     |
-| overdue                                 | ⚠️    | `⚠️ Overdue 3 days · …`                                                                   |
-| returned                                | ✅    | `✅ Returned Dec 18 · …`                                                                  |
-| unclaimed                               | 📭    | `📭 Not picked up · …`                                                                    |
-| expired                                 | ⌛    | `⌛ Expired · …`                                                                          |
-| cancelled                               | ❌    | `❌ Cancelled · …`                                                                        |
-| not_supplied                            | 🚫    | `🚫 Not supplied · …`                                                                     |
-| removed                                 | ❔    | `❔ Removed · …`                                                                          |
+| State                                   | Emoji | Example                                                                                                                                                              |
+| --------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| waiting                                 | ⏳    | `Project Hail Mary · ⏳ Waiting #3 of 9, ready ~Dec 20` (no estimate in the first 7 days)                                                                            |
+| copy_found                              | 🔍    | `… · 🔍 Copy found, ready ~Dec 14`                                                                                                                                   |
+| in_transit                              | 🚚    | `… · 🚚 In transit, ready ~Dec 12`                                                                                                                                   |
+| suspended                               | ⏸️    | `… · ⏸️ Suspended`                                                                                                                                                   |
+| ready                                   | 📬    | `… · 📬 Ready, pick up by Dec 2`                                                                                                                                     |
+| checked_out                             | 📖    | `… · 📖 Due Dec 20`                                                                                                                                                  |
+| checked_out, due within `due_soon_days` | ⏰    | `… · ⏰ Due tomorrow`                                                                                                                                                |
+| overdue                                 | ⚠️    | `… · ⚠️ Overdue 3 days`; with the blocking option on: `… · ⚠️ Overdue 25 days, blocks checkouts Jan 30`, then `… · ⛔ Overdue 31 days, checkouts blocked` (proposed) |
+| returned                                | ✅    | `… · ✅ Returned Dec 18`                                                                                                                                             |
+| unclaimed                               | 📭    | `… · 📭 Not picked up`                                                                                                                                               |
+| expired                                 | ⌛    | `… · ⌛ Expired`                                                                                                                                                     |
+| cancelled                               | ❌    | `… · ❌ Cancelled`                                                                                                                                                   |
+| not_supplied                            | 🚫    | `… · 🚫 Not supplied`                                                                                                                                                |
+| removed                                 | ❔    | `… · ❔ Removed`                                                                                                                                                     |
 
 - Build titles in the integration from translation strings (library gives state,
   position, pickup_by, due_date, days_overdue, estimated_ready). The To-do items use
-  the same emoji, status first, without the date (decided, §7.5).
+  the same emoji, title first, without the date (decided, §7.5).
 - With **B**, each past stage keeps its own emoji (⏳ → 🚚 → 📬 → 📖), so the
   calendar reads as a colour-coded history; the current stage runs to the key date
   and gets the current details; a finished loan's last stage can read
   `✅ Returned Dec 18`. Due soon isn't a stage: the current 📖 stage switches to ⏰.
-  A past waiting stage is summarised as `⏳ Waited 9 days · …` (decided); a past
+  A past waiting stage is summarised as `… · ⏳ Waited 9 days` (decided); a past
   overdue stage keeps its final count.
 - The calendar is computed on every request from the stored tracker, not stored as
   events, so changed due dates and moving estimates need no edits. Copying entries to a
@@ -787,6 +807,14 @@ the description). Day counts and "due tomorrow" count from today, so they change
   emoji were preferred.
 
 All-day events: `date` objects; HA end date is **exclusive**.
+
+**As built (2026-12-12):** `calendar/books.py`, titles in `utils/titles.py` (shared with the To-do lists).
+Calendar A titles a whole journey with `headline()`: the current status, or the outcome once finished
+(`✅ Returned Jan 5, 3 days late`). Calendar B uses `stages()`: the library's stages, a past checked-out stage
+split at the due date so overdue days get their own `⚠️ Overdue N days` entry, a past waiting stage as
+`⏳ Waited N days`, and the last stage of a finished journey carrying the outcome. Titles are English only (no HA
+translation category fits composed titles). HA 2026.12 lets a calendar set an initial colour
+(`CalendarEntityDescription.initial_color`); both calendars leave it to the user.
 
 ### 7.7 Actions (services)
 

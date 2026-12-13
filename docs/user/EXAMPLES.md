@@ -1,159 +1,142 @@
 # Examples
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Polaris PowerPAC Library custom integration.
-
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
+Automations and dashboard cards for the Polaris PowerPAC Library integration. Replace `jane_1234` with the start of
+your card's entity IDs.
 
 ## Automations
 
-### Notify when a sensor exceeds a threshold
+### Notify when a request is ready for pickup
 
 ```yaml
 automation:
-  - alias: "Alert when sensor is high"
-    trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
-    action:
+  - alias: "Library book ready"
+    triggers:
+      - trigger: event
+        event_type: polaris_powerpac_request_ready
+    actions:
       - action: notify.notify
         data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
+          title: "📬 Library book ready"
+          message: >-
+            {{ trigger.event.data.title }} is ready
+            {%- if trigger.event.data.pickup_by %}, pick up by {{ trigger.event.data.pickup_by }}{% endif %}.
 ```
 
-### Turn on a switch when connectivity is lost
+### Remind before a book is due
+
+The `due_soon` event fires once per book, the number of days set in the card's **Due soon** option before its due date.
 
 ```yaml
 automation:
-  - alias: "React to connectivity loss"
-    trigger:
-      - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
-    action:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.device_name_switch
+  - alias: "Library book due soon"
+    triggers:
+      - trigger: event
+        event_type: polaris_powerpac_due_soon
+    actions:
+      - action: notify.notify
+        data:
+          message: >-
+            {{ trigger.event.data.title }} is due {{ trigger.event.data.due_date }}
+            {%- if trigger.event.data.can_renew %} — it can still be renewed{% endif %}.
 ```
 
-### Call a service action on schedule
+### Warn a week before checkouts are blocked
+
+Needs **Overdue days before checkouts are blocked** set in the card's options.
 
 ```yaml
 automation:
-  - alias: "Refresh the data every morning"
-    trigger:
+  - alias: "Library card about to be blocked"
+    triggers:
       - trigger: time
-        at: "03:00:00"
-    action:
+        at: "09:00:00"
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set day = states('sensor.jane_1234_checkouts_blocked_from') %}
+          {{ day not in ['unknown', 'unavailable'] and (as_datetime(day).date() - now().date()).days == 7 }}
+    actions:
+      - action: notify.notify
+        data:
+          message: >-
+            Return {{ state_attr('sensor.jane_1234_checkouts_blocked_from', 'title') }} —
+            the card is blocked from {{ states('sensor.jane_1234_checkouts_blocked_from') }}.
+```
+
+### Check the library at your own times
+
+Turn off **Enable polling for changes** in the card's system options, then:
+
+```yaml
+automation:
+  - alias: "Check the library after work"
+    triggers:
+      - trigger: time
+        at: "17:30:00"
+    actions:
       - action: polaris_powerpac.refresh_data
         data:
           config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
 ```
 
-### Use a blueprint for threshold alerts
+### Copy pickups and due dates to another calendar
 
-Save this as a blueprint file and import it in Home Assistant:
-
-```yaml
-blueprint:
-  name: Polaris PowerPAC Library — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: polaris_powerpac
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
-    data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
-```
-
-## Dashboard Cards
-
-### Sensor value card
+Home Assistant automations can create calendar events but not change them, so copy only what will not move — here, the
+day a request became ready.
 
 ```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
+automation:
+  - alias: "Library pickups to the family calendar"
+    triggers:
+      - trigger: event
+        event_type: polaris_powerpac_request_ready
+    actions:
+      - action: calendar.create_event
+        target:
+          entity_id: calendar.family
+        data:
+          summary: "📬 Pick up {{ trigger.event.data.title }}"
+          start_date: "{{ trigger.event.data.on }}"
+          end_date: "{{ (as_datetime(trigger.event.data.on) + timedelta(days=1)).date() }}"
 ```
 
-### Device summary — entities card
+## Dashboard cards
+
+### Books and calendars
 
 ```yaml
-type: entities
-title: My Device
-entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
+type: vertical-stack
+cards:
+  - type: todo-list
+    entity: todo.jane_1234_checked_out
+  - type: todo-list
+    entity: todo.jane_1234_requested
+  - type: calendar
+    entities:
+      - calendar.jane_1234_book_stages
 ```
 
-### Status badge — multiple entities
+### Requests waiting, as a table
+
+The count sensors list the status sensors of the books they count, so a Markdown card can show each book's details.
+
+```yaml
+type: markdown
+content: |
+  | Book | Status | Place | Estimated ready |
+  |---|---|---|---|
+  {% for book in expand(state_attr('sensor.jane_1234_requests_waiting', 'entity_id')) -%}
+  | {{ book.name }} | {{ states(book.entity_id) }} | {{ book.attributes.position or '' }} of {{ book.attributes.queue_length or '?' }} | {{ book.attributes.estimated_ready or 'estimating…' }} |
+  {% endfor %}
+```
+
+### At a glance
 
 ```yaml
 type: glance
-title: Device Status
 entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
+  - sensor.jane_1234_checked_out
+  - sensor.jane_1234_overdue
+  - sensor.jane_1234_requests_ready
+  - sensor.jane_1234_next_due_date
 ```
-
-### History graph
-
-```yaml
-type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
-hours_to_show: 24
-```
-
-## Related Documentation
-
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/apaperclip/polaris_powerpac_library/issues) - Report problems

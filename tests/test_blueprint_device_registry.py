@@ -1,12 +1,9 @@
 """Tests for Home Assistant 2026.8 config-entry-scoped device ownership."""
 
-from unittest.mock import AsyncMock
-
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.polaris_powerpac.const import DOMAIN
+from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
@@ -19,12 +16,11 @@ async def test_entry_owns_its_own_device(init_integration: MockConfigEntry, hass
 
     assert len(devices) == 1
     assert devices[0].config_entry_id == init_integration.entry_id
-    assert devices[0].model == "Blueprint Air Purifier"
+    assert devices[0].model == "Polaris PowerPAC"
 
 
 async def test_two_entries_get_separate_devices(
     hass: HomeAssistant,
-    mock_api: AsyncMock,
     init_integration: MockConfigEntry,
 ) -> None:
     """Two entries never share a device, and entry-scoped lookups keep them apart."""
@@ -32,7 +28,7 @@ async def test_two_entries_get_separate_devices(
         domain=DOMAIN,
         title="second",
         unique_id="second",
-        data={CONF_USERNAME: "second", CONF_PASSWORD: "secret"},
+        data={**init_integration.data, CONF_CARD_NUMBER: "29999000009999"},
     )
     second_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(second_entry.entry_id)

@@ -2,7 +2,11 @@
 
 from typing import TYPE_CHECKING
 
-from .filter import ENTITY_DESCRIPTIONS, PolarisPowerpacFilterSensor
+from custom_components.polaris_powerpac.entity_utils.registry import async_remove_entity
+from custom_components.polaris_powerpac.utils.blocking import block_overdue_days
+from homeassistant.const import Platform
+
+from .checkouts_blocked import ENTITY_DESCRIPTION, PolarisPowerpacCheckoutsBlockedSensor
 
 # Read-only platform: the coordinator already serializes the fetch.
 PARALLEL_UPDATES = 0
@@ -18,7 +22,8 @@ async def async_setup_entry(
     entry: PolarisPowerpacConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the binary_sensor platform."""
-    async_add_entities(
-        PolarisPowerpacFilterSensor(entry.runtime_data.coordinator, description) for description in ENTITY_DESCRIPTIONS
-    )
+    """Set up the checkouts blocked sensor when the card's library blocks overdue cards."""
+    if block_overdue_days(entry.options) <= 0:
+        async_remove_entity(hass, Platform.BINARY_SENSOR, f"{entry.entry_id}_{ENTITY_DESCRIPTION.key}")
+        return
+    async_add_entities([PolarisPowerpacCheckoutsBlockedSensor(entry.runtime_data.coordinator, ENTITY_DESCRIPTION)])

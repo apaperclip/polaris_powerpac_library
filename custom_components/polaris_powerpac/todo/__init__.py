@@ -1,11 +1,11 @@
-"""Button platform for polaris_powerpac."""
+"""To-do list platform for polaris_powerpac: the card's books, checked out and requested."""
 
 from typing import TYPE_CHECKING
 
-from .reset_filter import ENTITY_DESCRIPTIONS, PolarisPowerpacButton
+from .books import ENTITY_DESCRIPTIONS, PolarisPowerpacBooksTodoList
 
-# Acts on the device: the coordinator does not limit outbound calls.
-PARALLEL_UPDATES = 1
+# Read-only platform: the coordinator already serializes the fetch.
+PARALLEL_UPDATES = 0
 
 if TYPE_CHECKING:
     from custom_components.polaris_powerpac.data import PolarisPowerpacConfigEntry
@@ -18,7 +18,7 @@ async def async_setup_entry(
     entry: PolarisPowerpacConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the button platform."""
+    """Set up the Checked out and Requested lists."""
     async_add_entities(
-        PolarisPowerpacButton(entry.runtime_data.coordinator, description) for description in ENTITY_DESCRIPTIONS
+        PolarisPowerpacBooksTodoList(entry.runtime_data.coordinator, description) for description in ENTITY_DESCRIPTIONS
     )

@@ -1,39 +1,92 @@
 {
   "entity": {
-    "sensor": {
-      "filter_life": {
-        "default": "mdi:air-filter"
+    "binary_sensor": {
+      "checkouts_blocked": {
+        "default": "mdi:book-lock",
+        "state": {
+          "off": "mdi:book-lock-open"
+        }
       }
     },
-    "switch": {
-      "child_lock": {
-        "default": "mdi:lock",
+    "calendar": {
+      "books": {
+        "default": "mdi:book-multiple"
+      },
+      "book_stages": {
+        "default": "mdi:calendar-text"
+      }
+    },
+    "sensor": {
+      "last_successful_check": {
+        "default": "mdi:clock-check-outline"
+      },
+      "checked_out": {
+        "default": "mdi:book-open-page-variant"
+      },
+      "overdue": {
+        "default": "mdi:book-alert"
+      },
+      "requests_waiting": {
+        "default": "mdi:book-clock"
+      },
+      "requests_ready": {
+        "default": "mdi:book-check"
+      },
+      "next_due_date": {
+        "default": "mdi:calendar-clock"
+      },
+      "next_ready_estimate": {
+        "default": "mdi:calendar-question"
+      },
+      "avg_wait_days": {
+        "default": "mdi:timer-sand"
+      },
+      "avg_kept_days": {
+        "default": "mdi:book-clock-outline"
+      },
+      "on_time_percent": {
+        "default": "mdi:calendar-check"
+      },
+      "books_returned": {
+        "default": "mdi:book-arrow-left"
+      },
+      "book_status": {
+        "default": "mdi:book",
         "state": {
-          "off": "mdi:lock-open-variant"
+          "waiting": "mdi:book-clock",
+          "copy_found": "mdi:book-search",
+          "in_transit": "mdi:truck-delivery",
+          "suspended": "mdi:book-cancel",
+          "ready": "mdi:book-check",
+          "checked_out": "mdi:book-open-page-variant",
+          "overdue": "mdi:book-alert",
+          "returned": "mdi:book-arrow-left",
+          "cancelled": "mdi:book-remove",
+          "expired": "mdi:book-remove",
+          "unclaimed": "mdi:book-remove",
+          "not_supplied": "mdi:book-remove",
+          "removed": "mdi:book-off"
         }
       },
-      "led_display": {
-        "default": "mdi:led-on",
-        "state": {
-          "off": "mdi:led-off"
-        }
+      "checkouts_blocked_from": {
+        "default": "mdi:calendar-lock"
       }
     },
-    "select": {
-      "fan_speed": {
-        "default": "mdi:fan",
-        "state": {
-          "low": "mdi:fan-speed-1",
-          "medium": "mdi:fan-speed-2",
-          "high": "mdi:fan-speed-3",
-          "auto": "mdi:fan-auto"
-        }
+    "todo": {
+      "checked_out": {
+        "default": "mdi:book-open-page-variant"
+      },
+      "requested": {
+        "default": "mdi:book-clock"
       }
     }
   },
   "services": {
     "refresh_data": {
-      "service": "mdi:refresh"
+      "service": "mdi:book-refresh"
+    },
+    "get_copy_status": {
+      "service": "mdi:book-search"
     }
   }
 }

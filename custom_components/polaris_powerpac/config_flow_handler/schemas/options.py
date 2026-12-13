@@ -6,36 +6,53 @@ from typing import Any
 import probatio
 
 from custom_components.polaris_powerpac.const import (
-    CONF_FILTER_REPLACEMENT_THRESHOLD,
-    DEFAULT_FILTER_REPLACEMENT_THRESHOLD,
+    CONF_BLOCK_OVERDUE_DAYS,
+    CONF_DUE_SOON_DAYS,
+    CONF_STATUS_OVERRIDES,
+    DEFAULT_DUE_SOON_DAYS,
 )
 from homeassistant.helpers import selector
 
 
-def get_options_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schema:
+def get_options_schema(defaults: Mapping[str, Any]) -> probatio.Schema:
     """
     Build the options form schema.
 
     Args:
-        defaults: The entry's current options, used to pre-fill the form.
+        defaults: The values to pre-fill; the status overrides already written as text.
 
     Returns:
         The probatio schema for the options form.
 
     """
-    defaults = defaults or {}
     return probatio.Schema(
         {
             probatio.Optional(
-                CONF_FILTER_REPLACEMENT_THRESHOLD,
-                default=defaults.get(CONF_FILTER_REPLACEMENT_THRESHOLD, DEFAULT_FILTER_REPLACEMENT_THRESHOLD),
+                CONF_STATUS_OVERRIDES,
+                default=defaults.get(CONF_STATUS_OVERRIDES, ""),
+            ): selector.TextSelector(),
+            probatio.Optional(
+                CONF_DUE_SOON_DAYS,
+                default=defaults.get(CONF_DUE_SOON_DAYS, DEFAULT_DUE_SOON_DAYS),
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(
                     min=1,
-                    max=50,
+                    max=14,
                     step=1,
-                    unit_of_measurement="%",
-                    mode=selector.NumberSelectorMode.SLIDER,
+                    unit_of_measurement="days",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+            probatio.Optional(
+                CONF_BLOCK_OVERDUE_DAYS,
+                default=defaults.get(CONF_BLOCK_OVERDUE_DAYS, 0),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=365,
+                    step=1,
+                    unit_of_measurement="days",
+                    mode=selector.NumberSelectorMode.BOX,
                 ),
             ),
         },

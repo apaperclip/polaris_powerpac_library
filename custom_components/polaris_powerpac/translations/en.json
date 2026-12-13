@@ -2,143 +2,376 @@
   "config": {
     "step": {
       "user": {
-        "description": "If you need help with the configuration have a look at the [documentation]({documentation_url}).",
+        "title": "Add a library card",
+        "description": "Connect a library card from a Polaris PowerPAC catalog. See the [documentation]({documentation_url}) for help.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "url": "Catalog address",
+          "card_number": "Library card number",
+          "pin": "PIN"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account. It is stored encrypted and never written to the log."
+          "url": "Any page of your library's online catalog, or your library's homepage. A link copied from the catalog itself works best, because it includes your library's code (ctx=).",
+          "card_number": "The number on your library card.",
+          "pin": "The card's PIN. It is stored encrypted and never written to the log. After 5 wrong attempts the catalog locks the card for 5 minutes."
         }
       },
-      "reconfigure": {
-        "description": "Update the credentials for this integration.",
+      "name": {
+        "title": "Name this card",
+        "description": "The name is shown for card {card} and starts its entity IDs.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "name": "Name",
+          "library_name": "Library name"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account."
+          "name": "For example the cardholder's name. Rename it any time from the integration's page.",
+          "library_name": "You have cards from more than one library catalog; this name is added to the card's name to tell them apart."
+        }
+      },
+      "rename": {
+        "title": "Add the library to another card",
+        "description": "{name} is from the catalog at {catalog}. Add its library's name so the cards can be told apart, or keep the name as it is. Its entity IDs do not change.",
+        "data": {
+          "name": "Name"
+        },
+        "data_description": {
+          "name": "The new name for this card."
         }
       },
       "reauth_confirm": {
-        "title": "Reauthenticate integration",
-        "description": "The credentials for {username} are no longer valid. Provide updated credentials to restore access.",
+        "title": "Authentication expired for {name}",
+        "description": "The library catalog refused the PIN of {name}. Enter the card's current PIN.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "pin": "PIN"
         },
         "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The current password for that account."
+          "pin": "The card's PIN. It is stored encrypted and never written to the log. After 5 wrong attempts the catalog locks the card for 5 minutes."
+        }
+      },
+      "reconfigure": {
+        "title": "Change {name}",
+        "description": "Change the catalog address of this card; it is checked by logging in once with the stored PIN. When the library changes your PIN, Home Assistant asks for the new one by itself. To use another card, add it as a new entry.",
+        "data": {
+          "url": "Catalog address"
+        },
+        "data_description": {
+          "url": "Any page of your library's online catalog, or your library's homepage."
         }
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to the server.",
-      "invalid_auth": "The username or password is wrong.",
-      "unknown": "An unknown error occurred."
+      "invalid_url": "This is not a valid web address.",
+      "not_catalog": "No Polaris PowerPAC catalog was found at this address or linked from it.",
+      "cannot_connect": "The catalog could not be reached. Try again later.",
+      "invalid_auth": "The catalog refused the card number or PIN: {catalog_message}",
+      "unknown": "The catalog answered with a page that could not be read."
     },
     "abort": {
-      "already_configured": "This entry is already configured."
+      "already_configured": "This library card is already added.",
+      "reauth_successful": "The PIN was updated.",
+      "reconfigure_successful": "The catalog address was updated.",
+      "wrong_account": "This is a different library card. Add it as a new entry instead."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Integration options",
-        "description": "Adjust how this integration interprets the device.",
+        "title": "Card options",
+        "description": "Fine-tune how the catalog's request statuses are read, when a book counts as due soon, and whether your library blocks checkouts for overdue books.",
         "data": {
-          "filter_replacement_threshold": "Filter replacement threshold"
+          "status_overrides": "Status label meanings",
+          "due_soon_days": "Due soon",
+          "block_overdue_days": "Overdue days before checkouts are blocked"
         },
         "data_description": {
-          "filter_replacement_threshold": "Report that the filter needs replacing once its remaining life drops below this percentage."
+          "status_overrides": "Only needed when your library uses a request status label for something else than standard Polaris. Write Label=status pairs separated by commas, for example Active=copy_found. Statuses: {statuses}.",
+          "due_soon_days": "How many days before the due date a book counts as due soon.",
+          "block_overdue_days": "If your library stops you from checking out books once one is overdue by this many days, enter the number (for example 30). 0 means your library has no such rule."
         }
       }
+    },
+    "error": {
+      "invalid_status_overrides": "\"{pair}\" is not a Label=status pair with a known status ({statuses})."
     }
   },
   "exceptions": {
     "authentication_failed": {
-      "message": "Authentication failed during the data update."
+      "message": "The library catalog refused the card number or PIN."
     },
     "update_failed": {
-      "message": "Failed to fetch data from the device."
+      "message": "The library catalog could not be checked."
     },
-    "switch_set_failed": {
-      "message": "Failed to change the {name} setting on the device."
-    },
-    "number_set_failed": {
-      "message": "Failed to set the target humidity on the device."
-    },
-    "reset_filter_failed": {
-      "message": "Failed to reset the filter timer on the device."
-    },
-    "fan_speed_set_failed": {
-      "message": "Failed to change the fan speed on the device."
-    },
-    "fan_state_set_failed": {
-      "message": "Failed to turn the fan on or off."
-    },
-    "invalid_fan_speed": {
-      "message": "{speed} is not a fan speed this device supports."
+    "copy_status_failed": {
+      "message": "The catalog could not look up record {bib_id}."
     }
   },
   "entity": {
-    "sensor": {
-      "filter_life": {
-        "name": "Filter life remaining"
-      },
-      "runtime": {
-        "name": "Total runtime"
-      }
-    },
     "binary_sensor": {
-      "filter_replacement": {
-        "name": "Filter replacement needed"
-      }
-    },
-    "switch": {
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "led_display": {
-        "name": "LED display"
-      }
-    },
-    "select": {
-      "fan_speed": {
-        "name": "Fan speed",
-        "state": {
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "auto": "Auto"
+      "checkouts_blocked": {
+        "name": "Checkouts blocked",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          },
+          "blocked_since": {
+            "name": "Blocked since"
+          }
         }
       }
     },
-    "number": {
-      "target_humidity": {
-        "name": "Target humidity"
+    "calendar": {
+      "books": {
+        "name": "Books"
+      },
+      "book_stages": {
+        "name": "Book stages"
       }
     },
-    "button": {
-      "reset_filter": {
-        "name": "Reset filter timer"
+    "sensor": {
+      "last_successful_check": {
+        "name": "Last successful check",
+        "state_attributes": {
+          "scope": {
+            "name": "Scope",
+            "state": {
+              "full": "Full",
+              "requests": "Requests only"
+            }
+          },
+          "last_full_check": {
+            "name": "Last full check"
+          }
+        }
+      },
+      "checked_out": {
+        "name": "Checked out",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          }
+        }
+      },
+      "overdue": {
+        "name": "Overdue",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          }
+        }
+      },
+      "requests_waiting": {
+        "name": "Requests waiting",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          }
+        }
+      },
+      "requests_ready": {
+        "name": "Ready for pickup",
+        "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          }
+        }
+      },
+      "next_due_date": {
+        "name": "Next due date",
+        "state_attributes": {
+          "title": {
+            "name": "Title"
+          },
+          "can_renew": {
+            "name": "Can be renewed"
+          },
+          "renewals_left": {
+            "name": "Renewals left"
+          }
+        }
+      },
+      "next_ready_estimate": {
+        "name": "Next estimated ready date",
+        "state_attributes": {
+          "title": {
+            "name": "Title"
+          },
+          "position": {
+            "name": "Position in line"
+          },
+          "queue_length": {
+            "name": "People in line"
+          },
+          "estimate_method": {
+            "name": "Estimated from",
+            "state": {
+              "actual": "Ready now",
+              "in_transit": "In transit",
+              "pending": "Copy found",
+              "available_now": "Copies on the shelf",
+              "observed_rate": "How fast the line moves",
+              "model": "Copies and loan period"
+            }
+          },
+          "estimated_earliest": {
+            "name": "Earliest"
+          },
+          "estimated_latest": {
+            "name": "Latest"
+          },
+          "copies_on_shelf": {
+            "name": "Copies on the shelf"
+          },
+          "copies_checked_out": {
+            "name": "Copies checked out"
+          }
+        }
+      },
+      "avg_wait_days": {
+        "name": "Average wait"
+      },
+      "avg_kept_days": {
+        "name": "Average time kept"
+      },
+      "on_time_percent": {
+        "name": "Returned on time"
+      },
+      "books_returned": {
+        "name": "Books returned"
+      },
+      "book_status": {
+        "state": {
+          "waiting": "⏳ Waiting",
+          "copy_found": "🔍 Copy found",
+          "in_transit": "🚚 In transit",
+          "suspended": "⏸️ Suspended",
+          "ready": "📬 Ready for pickup",
+          "checked_out": "📖 Checked out",
+          "overdue": "⚠️ Overdue",
+          "returned": "✅ Returned",
+          "cancelled": "❌ Cancelled",
+          "expired": "⌛ Expired",
+          "unclaimed": "📭 Not picked up",
+          "not_supplied": "🚫 Not supplied",
+          "removed": "❔ Removed"
+        },
+        "state_attributes": {
+          "author": {
+            "name": "Author"
+          },
+          "checkout_date": {
+            "name": "Checked out on"
+          },
+          "due_date": {
+            "name": "Due date"
+          },
+          "renewals_left": {
+            "name": "Renewals left"
+          },
+          "can_renew": {
+            "name": "Can be renewed"
+          },
+          "loaning_branch": {
+            "name": "Checked out at"
+          },
+          "placed_date": {
+            "name": "Requested on"
+          },
+          "position": {
+            "name": "Position in line"
+          },
+          "queue_length": {
+            "name": "People in line"
+          },
+          "pickup_location": {
+            "name": "Pickup location"
+          },
+          "estimated_ready": {
+            "name": "Estimated ready"
+          },
+          "estimated_earliest": {
+            "name": "Estimated ready, earliest"
+          },
+          "estimated_latest": {
+            "name": "Estimated ready, latest"
+          },
+          "copies_on_shelf": {
+            "name": "Copies on the shelf"
+          },
+          "copies_checked_out": {
+            "name": "Copies checked out"
+          },
+          "ready_on": {
+            "name": "Ready since"
+          },
+          "pickup_by": {
+            "name": "Pick up by"
+          },
+          "returned_on": {
+            "name": "Returned on"
+          },
+          "blocks_checkouts_on": {
+            "name": "Blocks checkouts on"
+          },
+          "bib_id": {
+            "name": "Catalog record number"
+          }
+        }
+      },
+      "checkouts_blocked_from": {
+        "name": "Checkouts blocked from",
+        "state_attributes": {
+          "title": {
+            "name": "Title"
+          }
+        }
+      }
+    },
+    "todo": {
+      "checked_out": {
+        "name": "Checked out"
+      },
+      "requested": {
+        "name": "Requested"
       }
     }
   },
   "services": {
     "refresh_data": {
-      "name": "Refresh data",
-      "description": "Fetches the current device state immediately instead of waiting for the next poll.",
+      "name": "Check library now",
+      "description": "Checks the library card's catalog now instead of waiting for the next scheduled check. Before the day's full check this reads everything, afterwards only the requests, and nothing while no request is open. A call within 5 minutes of the last check is answered from the stored data.",
       "fields": {
         "config_entry_id": {
-          "name": "Integration entry",
-          "description": "The configuration entry to refresh."
+          "name": "Library card",
+          "description": "The library card to check."
         }
       }
+    },
+    "get_copy_status": {
+      "name": "Get copy status",
+      "description": "Looks up how many copies of a title the catalog has, where they are, and how many requests are on it. Uses the catalog's public pages; the card does not log in.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Library card",
+          "description": "The library card whose catalog to ask."
+        },
+        "bib_id": {
+          "name": "Catalog record number",
+          "description": "The title's record number in the catalog, shown as Catalog record number on a book's status sensor."
+        }
+      }
+    }
+  },
+  "issues": {
+    "missing_library_code": {
+      "title": "Requests of {name} cannot be counted in line",
+      "description": "The catalog address of {name} has no library code (ctx=). Without it, the catalog does not show how many people are waiting for a title, so estimates for your requests are less accurate.\n\nOpen your library's catalog from its own website, copy the address of any catalog page (it contains `ctx=`), and enter it with **Reconfigure** on the card's entry."
+    },
+    "catalog_changed": {
+      "title": "The catalog of {name} can no longer be read",
+      "description": "The last checks of {name} got pages from the catalog that could not be read; the catalog's layout has probably changed. Books and requests stay as they were at the last successful check.\n\nCheck for an update of this integration. If none fixes it, please report it on the integration's issue tracker."
+    },
+    "checks_failing": {
+      "title": "{name} has not been checked for a day",
+      "description": "No check of {name} has succeeded for a day, so its books and requests may be out of date. The checks keep trying at their usual times.\n\nIf the catalog works in your browser, look at the Home Assistant log for messages from this integration."
     }
   }
 }

@@ -1,11 +1,13 @@
 # Getting Started with Polaris PowerPAC Library
 
-This guide will help you install and set up the Polaris PowerPAC Library custom integration for Home Assistant.
+This guide installs the integration and adds your first library card.
 
 ## Prerequisites
 
 - Home Assistant 2026.12.0 or newer
-- Network connectivity to [external service/device]
+- A library card from a library whose online catalog is **Polaris PowerPAC**. Its pages have addresses like
+  `https://catalog.example.org/polaris/search/default.aspx?ctx=…`.
+- The card's PIN
 
 ## Installation
 
@@ -25,161 +27,79 @@ An installation made through HACS earlier carries over to the Marketplace on its
 2. Unpack it into a new folder `custom_components/polaris_powerpac/` in your Home Assistant configuration directory; its files are at the root of the archive
 3. Restart Home Assistant
 
-## Initial Setup
+The folder must be named `polaris_powerpac`. Home Assistant installs the
+[aiopolaris-powerpac](https://pypi.org/project/aiopolaris-powerpac/) library the integration uses on first load.
 
-After installation, add the integration:
+## Add your library card
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Polaris PowerPAC Library"
-4. Follow the configuration steps:
+1. Go to **Settings** → **Devices & services** → **Add integration**
+2. Search for "Polaris PowerPAC Library"
+3. Enter:
+   - **Catalog address**: open the online catalog from your library's website and copy the address of any catalog
+     page. It should contain `ctx=`, which tells the catalog which library you belong to. Your library's homepage also
+     works if it links to the catalog.
+   - **Library card number** (spaces are fine) and **PIN**
+4. The integration logs in once to check them. If the PIN is refused, the catalog's message says how many attempts are
+   left — after 5 wrong attempts it locks the card for 5 minutes.
+5. **Name the card**: prefilled with your Home Assistant name and the card's last four digits, such as `Jane ••1234`.
+   The name becomes the device name and starts the card's entity IDs.
 
-### Step 1: Connection Information
+Adding a card runs its first full check right away.
 
-Enter the required connection details:
+### More cards
 
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
+Add each card the same way. When a card comes from a **different** library's catalog, the setup also asks for the
+library's name, adds it to the card's name, and offers to add the other library's name to your existing cards.
 
-Click **Submit** to test the connection.
+## What gets created
 
-### Step 2: Configuration Options
+One device per card, with:
 
-Configure optional settings:
+- **To-do lists**: Checked out, Requested
+- **Calendars**: Books, Book stages
+- **Sensors**: Checked out, Overdue, Requests waiting, Ready for pickup, Next due date, Next estimated ready date,
+  Average wait, Average time kept, Returned on time, Books returned, and Last successful check (diagnostic)
+- **One sensor per book**, named after its title, showing its status and dates
+- With the blocking option on: **Checkouts blocked** and **Checkouts blocked from**
 
-- **Name:** Friendly name for this integration instance
+## First steps
 
-Click **Submit** to complete setup.
-
-## What Gets Created
-
-After successful setup, the integration creates:
-
-### Devices
-
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
-
-### Entities
-
-The following entities are automatically created:
-
-#### Sensors
-
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
-
-#### Binary Sensors
-
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
-
-#### Switches
-
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
-
-#### Other Platforms
-
-Additional entities may be created depending on your device capabilities.
-
-## First Steps
-
-### Dashboard Cards
-
-Add entities to your dashboard:
-
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Polaris PowerPAC Library"
-
-Example entities card:
-
-```yaml
-type: entities
-title: Polaris PowerPAC Library
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
-
-### Automations
-
-Use the integration in automations:
-
-**Example - Trigger on sensor change:**
-
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
-
-**Example - Control switch based on time:**
-
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
+- Open the **Checked out** and **Requested** lists from the sidebar's **To-do lists**.
+- Turn on the **Books** or **Book stages** calendar in the sidebar's **Calendar**.
+- If your library renamed a request status, set **Status label meanings** in the card's options — see
+  [CONFIGURATION.md](./CONFIGURATION.md).
+- Ideas for notifications and dashboards: [EXAMPLES.md](./EXAMPLES.md).
 
 ## Troubleshooting
 
-### Connection Failed
+### "No Polaris PowerPAC catalog was found"
 
-If setup fails with connection errors:
+The address is not a catalog page and does not link to one. Open the catalog from your library's website and copy the
+address of a search or account page.
 
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
+### A notice says requests cannot be counted in line
 
-### Entities Not Updating
+The catalog address has no `ctx=`. Copy a catalog address from your library's website and enter it with
+**Reconfigure** in the card's ⋮ menu.
 
-If entities show "Unavailable" or don't update:
+### Entities show old data
 
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
+The **Last successful check** sensor shows when the catalog last answered. Failed checks keep the last data; after a
+day of failures, a notice appears under **Settings** → **Repairs**.
 
-### Debug Logging
-
-Enable debug logging to troubleshoot issues:
+### Debug logging
 
 ```yaml
 logger:
   default: warning
   logs:
     custom_components.polaris_powerpac: debug
+    aiopolaris_powerpac: debug
 ```
 
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
-
-## Next Steps
-
-- See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
-- See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/apaperclip/polaris_powerpac_library/issues)
+Add this to `configuration.yaml`, restart, and reproduce the issue.
 
 ## Support
 
-For help and discussion:
-
+- [GitHub Issues](https://github.com/apaperclip/polaris_powerpac_library/issues)
 - [GitHub Discussions](https://github.com/apaperclip/polaris_powerpac_library/discussions)
-- [Home Assistant Community Forum](https://community.home-assistant.io/)

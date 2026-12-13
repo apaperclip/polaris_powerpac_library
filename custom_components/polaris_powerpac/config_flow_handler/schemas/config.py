@@ -1,70 +1,93 @@
-"""Config flow schemas for the user, reconfigure and reauth steps."""
-
-from collections.abc import Mapping
-from typing import Any
+"""Config flow schemas for the user, name, rename, reauth and reconfigure steps."""
 
 import probatio
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, CONF_LIBRARY_NAME, CONF_PIN
+from homeassistant.const import CONF_NAME, CONF_URL
 from homeassistant.helpers import selector
 
-_USERNAME_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(
-        type=selector.TextSelectorType.TEXT,
-        autocomplete="username",
-    ),
+_URL_SELECTOR = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL))
+_CARD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT, autocomplete="username"),
 )
-_PASSWORD_SELECTOR = selector.TextSelector(
-    selector.TextSelectorConfig(
-        type=selector.TextSelectorType.PASSWORD,
-        autocomplete="current-password",
-    ),
+_PIN_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD, autocomplete="current-password"),
 )
+_TEXT_SELECTOR = selector.TextSelector()
 
 
-def get_user_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schema:
+def get_user_schema() -> probatio.Schema:
     """
-    Build the schema for the user step.
-
-    Args:
-        defaults: Previously submitted values, used to pre-fill the form.
+    Build the schema for the user step: where the catalog is, and the card to log in with.
 
     Returns:
-        The probatio schema for the credentials form.
-
-    """
-    defaults = defaults or {}
-    return probatio.Schema(
-        {
-            probatio.Required(
-                CONF_USERNAME,
-                default=defaults.get(CONF_USERNAME, probatio.UNDEFINED),
-            ): _USERNAME_SELECTOR,
-            probatio.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
-        },
-    )
-
-
-def get_credentials_schema(username: str) -> probatio.Schema:
-    """
-    Build the schema for the reconfigure and reauth steps.
-
-    Args:
-        username: The entry's current username, used to pre-fill the form.
-
-    Returns:
-        The probatio schema for the credentials form.
+        The probatio schema for the catalog and card form.
 
     """
     return probatio.Schema(
         {
-            probatio.Required(CONF_USERNAME, default=username): _USERNAME_SELECTOR,
-            probatio.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
+            probatio.Required(CONF_URL): _URL_SELECTOR,
+            probatio.Required(CONF_CARD_NUMBER): _CARD_SELECTOR,
+            probatio.Required(probatio.Secret(CONF_PIN)): _PIN_SELECTOR,
         },
     )
+
+
+def get_name_schema(*, ask_library_name: bool) -> probatio.Schema:
+    """
+    Build the schema for naming the card.
+
+    Args:
+        ask_library_name: Whether another card comes from a different catalog, so the library name is needed to
+            tell them apart.
+
+    Returns:
+        The probatio schema for the naming form.
+
+    """
+    fields: dict[probatio.Marker, selector.TextSelector] = {probatio.Required(CONF_NAME): _TEXT_SELECTOR}
+    if ask_library_name:
+        fields[probatio.Required(CONF_LIBRARY_NAME)] = _TEXT_SELECTOR
+    return probatio.Schema(fields)
+
+
+def get_rename_schema() -> probatio.Schema:
+    """
+    Build the schema for renaming a card from another catalog.
+
+    Returns:
+        The probatio schema for one card's name.
+
+    """
+    return probatio.Schema({probatio.Required(CONF_NAME): _TEXT_SELECTOR})
+
+
+def get_reauth_schema() -> probatio.Schema:
+    """
+    Build the schema for the reauth step: the card stays, only the PIN is asked again.
+
+    Returns:
+        The probatio schema for the PIN form.
+
+    """
+    return probatio.Schema({probatio.Required(probatio.Secret(CONF_PIN)): _PIN_SELECTOR})
+
+
+def get_reconfigure_schema() -> probatio.Schema:
+    """
+    Build the schema for the reconfigure step: the catalog address; a new PIN goes through reauth.
+
+    Returns:
+        The probatio schema for the reconfigure form.
+
+    """
+    return probatio.Schema({probatio.Required(CONF_URL): _URL_SELECTOR})
 
 
 __all__ = [
-    "get_credentials_schema",
+    "get_name_schema",
+    "get_reauth_schema",
+    "get_reconfigure_schema",
+    "get_rename_schema",
     "get_user_schema",
 ]

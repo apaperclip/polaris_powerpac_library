@@ -79,9 +79,9 @@ async def test_checked_out_lists_books_by_due_date_with_status_titles(
     items = await _items(hass, entity_id)
 
     assert [(item["summary"], item["due"]) for item in items] == [
-        ("⚠️ Overdue 3 days · Overdue Book", (TODAY - timedelta(days=3)).isoformat()),
-        ("⏰ Due tomorrow · Due Tomorrow", (TODAY + timedelta(days=1)).isoformat()),
-        ("📖 Checked out · Due Later", (TODAY + timedelta(days=8)).isoformat()),
+        ("Overdue Book · ⚠️ Overdue 3 days", (TODAY - timedelta(days=3)).isoformat()),
+        ("Due Tomorrow · ⏰ Due tomorrow", (TODAY + timedelta(days=1)).isoformat()),
+        ("Due Later · 📖 Checked out", (TODAY + timedelta(days=8)).isoformat()),
     ]
     assert "2 renewals left" in items[0]["description"]
     assert hass.states.get(entity_id).state == "3"
@@ -94,7 +94,7 @@ async def test_requested_lists_requests_with_their_place_in_line(
     """Ready requests come first; a waiting one shows its position, and no due date in its first week."""
     items = await _items(hass, _list(hass, loaded, "requested"))
 
-    assert [item["summary"] for item in items] == ["📬 Ready · Request 2", "⏳ Waiting #3 of 9 · Request 1"]
+    assert [item["summary"] for item in items] == ["Request 2 · 📬 Ready", "Request 1 · ⏳ Waiting #3 of 9"]
     assert items[0].get("due") is not None
     assert items[1].get("due") is None
 
@@ -107,7 +107,7 @@ async def test_an_overdue_book_past_the_limit_says_checkouts_are_blocked(
     """With the blocking rule on, the title says the card is blocked."""
     items = await _items(hass, _list(hass, loaded, "checked_out"))
 
-    assert items[0]["summary"] == "⛔ Overdue 3 days, checkouts blocked · Overdue Book"
+    assert items[0]["summary"] == "Overdue Book · ⛔ Overdue 3 days, checkouts blocked"
 
 
 async def test_returned_books_stay_as_completed_items(
@@ -126,7 +126,7 @@ async def test_returned_books_stay_as_completed_items(
     items = await _items(hass, _list(hass, loaded, "checked_out"))
     completed = [item for item in items if item["status"] == "completed"]
 
-    assert [item["summary"] for item in completed] == ["✅ Returned · Due Later"]
+    assert [item["summary"] for item in completed] == ["Due Later · ✅ Returned"]
 
 
 async def test_the_lists_cannot_be_edited(hass: HomeAssistant, loaded: MockConfigEntry) -> None:

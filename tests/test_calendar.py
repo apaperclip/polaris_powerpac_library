@@ -95,7 +95,7 @@ async def test_books_has_one_entry_per_book_from_request_to_due_date(
     events = await _events(hass, _calendar(hass, history, "books"))
 
     assert [(event["start"], event["end"], event["summary"]) for event in events] == [
-        ("2026-12-01", "2027-01-03", "📖 Due Jan 2 · Request 1"),
+        ("2026-12-01", "2027-01-03", "Request 1 · 📖 Due Jan 2"),
     ]
 
 
@@ -107,10 +107,10 @@ async def test_book_stages_reads_as_the_books_history(
     events = await _events(hass, _calendar(hass, history, "book_stages"))
 
     assert [(event["start"], event["end"], event["summary"]) for event in events] == [
-        ("2026-12-01", "2026-12-09", "⏳ Waited 8 days · Request 1"),
-        ("2026-12-09", "2026-12-10", "🚚 In transit · Request 1"),
-        ("2026-12-10", "2026-12-12", "📬 Ready · Request 1"),
-        ("2026-12-12", "2027-01-03", "📖 Due Jan 2 · Request 1"),
+        ("2026-12-01", "2026-12-09", "Request 1 · ⏳ Waited 8 days"),
+        ("2026-12-09", "2026-12-10", "Request 1 · 🚚 In transit"),
+        ("2026-12-10", "2026-12-12", "Request 1 · 📬 Ready"),
+        ("2026-12-12", "2027-01-03", "Request 1 · 📖 Due Jan 2"),
     ]
 
 
@@ -127,10 +127,10 @@ async def test_a_late_return_shows_its_overdue_days(
     books = await _events(hass, _calendar(hass, history, "books"))
     stages = await _events(hass, _calendar(hass, history, "book_stages"))
 
-    assert books[0]["summary"] == "✅ Returned Jan 5, 3 days late · Request 1"
+    assert books[0]["summary"] == "Request 1 · ✅ Returned Jan 5, 3 days late"
     assert [(event["start"], event["end"], event["summary"]) for event in stages[-2:]] == [
-        ("2026-12-12", "2027-01-03", "📖 Checked out · Request 1"),
-        ("2027-01-03", "2027-01-06", "✅ Returned Jan 5, 3 days late · Request 1"),
+        ("2026-12-12", "2027-01-03", "Request 1 · 📖 Checked out"),
+        ("2027-01-03", "2027-01-06", "Request 1 · ✅ Returned Jan 5, 3 days late"),
     ]
 
 
@@ -140,4 +140,4 @@ async def test_the_calendar_is_on_while_a_book_is_out(hass: HomeAssistant, histo
 
     assert state is not None
     assert state.state == "on"
-    assert state.attributes["message"] == "📖 Due Jan 2 · Request 1"
+    assert state.attributes["message"] == "Request 1 · 📖 Due Jan 2"

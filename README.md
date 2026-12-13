@@ -139,16 +139,16 @@ Entity IDs start with the card's name, for example `sensor.jane_1234_requests_wa
 
 ### To-do lists
 
-- **Checked out**: books you have, soonest due first, titled like `⚠️ Overdue 3 days · Title` or
-  `⏰ Due tomorrow · Title`. Returned books stay as completed items for 30 days.
-- **Requested**: your requests, ready ones first, titled like `📬 Ready · Title` or `⏳ Waiting #3 of 9 · Title`.
+- **Checked out**: books you have, soonest due first, titled like `Title · ⚠️ Overdue 3 days` or
+  `Title · ⏰ Due tomorrow`. Returned books stay as completed items for 30 days.
+- **Requested**: your requests, ready ones first, titled like `Title · 📬 Ready` or `Title · ⏳ Waiting #3 of 9`.
 
 The lists are read-only: books change in the catalog, not in Home Assistant.
 
 ### Calendars
 
 - **Books**: one entry per book from the day you requested it to the day it is due or returned, titled with where it
-  is now: `⏳ Waiting #3 of 9, ready ~Dec 20 · Title`, `📖 Due Jan 2 · Title`, `✅ Returned Jan 5, 3 days late · Title`.
+  is now: `Title · ⏳ Waiting #3 of 9, ready ~Dec 20`, `Title · 📖 Due Jan 2`, `Title · ✅ Returned Jan 5, 3 days late`.
 - **Book stages**: one entry per stage, so past stages show the book's history:
   `⏳ Waited 8 days` → `🚚 In transit` → `📬 Ready` → `📖 Due Jan 2`.
 

@@ -1,7 +1,7 @@
 """
 Status titles with emoji, shared by the To-do lists and the calendars.
 
-Titles put the status first and the book's title last: `📬 Ready, pick up by Dec 17 · Project Hail Mary`. Day
+Titles put the book's title first and its status after it: `Project Hail Mary · 📬 Ready, pick up by Dec 17`. Day
 counts and "due tomorrow" count from the data's `today`, so they change with the midnight rebuild.
 
 The words are English only for now: Home Assistant offers no translation category for composed item and event
@@ -184,13 +184,13 @@ def _overdue(journey: Journey, days_overdue: int, rules: TitleRules) -> str:
 
 def title(status_text: str, journey: Journey) -> str:
     """
-    Put a status and the book's title together.
+    Put the book's title and its status together, title first.
 
     Returns:
         The full title.
 
     """
-    return f"{status_text}{SEPARATOR}{journey.title}"
+    return f"{journey.title}{SEPARATOR}{status_text}"
 
 
 def headline(journey: Journey, rules: TitleRules) -> str:

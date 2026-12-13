@@ -88,7 +88,7 @@ CLAUDE.md
 # current yourself), or to switch one off, uncomment and adjust:
 #
 # .agents/skills/blueprint-tooling/
-# .agents/skills/blueprint-scaffold/
+.agents/skills/blueprint-scaffold/
 #
 # See .agents/skills/README.md → "Customizing in your own repository".
 

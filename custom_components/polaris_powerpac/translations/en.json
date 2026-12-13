@@ -83,7 +83,7 @@
           "block_overdue_days": "Overdue days before checkouts are blocked"
         },
         "data_description": {
-          "status_overrides": "Only needed when your library renamed a request status. Write Label=status pairs separated by commas, for example Active=pending. Statuses: {statuses}.",
+          "status_overrides": "Only needed when your library uses a request status label for something else than standard Polaris. Write Label=status pairs separated by commas, for example Active=copy_found. Statuses: {statuses}.",
           "due_soon_days": "How many days before the due date a book counts as due soon.",
           "block_overdue_days": "If your library stops you from checking out books once one is overdue by this many days, enter the number (for example 30). 0 means your library has no such rule."
         }

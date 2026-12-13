@@ -41,9 +41,26 @@ def card_suffix(card_number: str) -> str:
     return f"••{normalize_card_number(card_number)[-4:]}"
 
 
+# The names the integration shows, accepted in the options next to the standard Polaris names they stand for.
+FRIENDLY_STATUSES: dict[str, HoldStatus] = {
+    "waiting": HoldStatus.ACTIVE,
+    "copy_found": HoldStatus.PENDING,
+    "in_transit": HoldStatus.IN_TRANSIT,
+    "ready": HoldStatus.READY,
+    "suspended": HoldStatus.INACTIVE,
+    "not_picked_up": HoldStatus.UNCLAIMED,
+    "not_supplied": HoldStatus.NOT_SUPPLIED,
+    "expired": HoldStatus.EXPIRED,
+    "cancelled": HoldStatus.CANCELLED,
+}
+_FRIENDLY_NAME = {status.value: name for name, status in FRIENDLY_STATUSES.items()}
+
+
 def parse_status_overrides(text: str) -> dict[str, str]:
     """
     Parse "Label=status, Label=status" into the overrides the library takes.
+
+    A status is one of the names the integration shows (`copy_found`) or a standard Polaris name (`pending`).
 
     Returns:
         Catalog label to `HoldStatus` value.
@@ -52,13 +69,15 @@ def parse_status_overrides(text: str) -> dict[str, str]:
         ValueError: If a pair is malformed or names an unknown status.
 
     """
-    known = {status.value for status in HoldStatus}
+    known = {status.value for status in HoldStatus if status is not HoldStatus.UNKNOWN}
     overrides: dict[str, str] = {}
     for pair in text.replace("\n", ",").split(","):
         if not pair.strip():
             continue
         label, separator, status = pair.partition("=")
-        label, status = label.strip(), status.strip().lower()
+        label, status = label.strip(), status.strip().lower().replace(" ", "_")
+        if status in FRIENDLY_STATUSES:
+            status = FRIENDLY_STATUSES[status].value
         if not separator or not label or status not in known:
             raise ValueError(pair.strip())
         overrides[label] = status
@@ -67,16 +86,17 @@ def parse_status_overrides(text: str) -> dict[str, str]:
 
 def format_status_overrides(overrides: dict[str, str] | None) -> str:
     """
-    Write overrides back in the form the options field shows.
+    Write overrides back in the form the options field shows, with the names the integration shows.
 
     Returns:
         "Label=status" pairs separated by commas.
 
     """
-    return ", ".join(f"{label}={status}" for label, status in (overrides or {}).items())
+    return ", ".join(f"{label}={_FRIENDLY_NAME.get(status, status)}" for label, status in (overrides or {}).items())
 
 
 __all__ = [
+    "FRIENDLY_STATUSES",
     "card_suffix",
     "card_unique_id",
     "format_status_overrides",

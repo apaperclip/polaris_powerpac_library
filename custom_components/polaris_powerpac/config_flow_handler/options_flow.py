@@ -2,8 +2,6 @@
 
 from typing import Any
 
-from aiopolaris_powerpac import HoldStatus
-
 from custom_components.polaris_powerpac.const import (
     CONF_BLOCK_OVERDUE_DAYS,
     CONF_DUE_SOON_DAYS,
@@ -14,8 +12,9 @@ from homeassistant import config_entries
 
 from .schemas import get_options_schema
 from .validators import format_status_overrides, parse_status_overrides
+from .validators.sanitizers import FRIENDLY_STATUSES
 
-STATUSES = ", ".join(status.value for status in HoldStatus if status is not HoldStatus.UNKNOWN)
+STATUSES = ", ".join(FRIENDLY_STATUSES)
 
 
 class PolarisPowerpacOptionsFlow(config_entries.OptionsFlowWithReload):

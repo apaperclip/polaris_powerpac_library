@@ -255,7 +255,7 @@ async def test_options_are_parsed_and_reload_once(
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             {
-                CONF_STATUS_OVERRIDES: "Active=pending, Shipped = IN_TRANSIT",
+                CONF_STATUS_OVERRIDES: "Active=copy_found, Shipped = IN_TRANSIT, Paused=pending",
                 CONF_DUE_SOON_DAYS: 3,
                 CONF_BLOCK_OVERDUE_DAYS: 30,
             },
@@ -264,7 +264,7 @@ async def test_options_are_parsed_and_reload_once(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert init_integration.options == {
-        CONF_STATUS_OVERRIDES: {"Active": "pending", "Shipped": "in_transit"},
+        CONF_STATUS_OVERRIDES: {"Active": "pending", "Shipped": "in_transit", "Paused": "pending"},
         CONF_DUE_SOON_DAYS: 3,
         CONF_BLOCK_OVERDUE_DAYS: 30,
     }
@@ -272,10 +272,10 @@ async def test_options_are_parsed_and_reload_once(
 
     result = await hass.config_entries.options.async_init(init_integration.entry_id)
     defaults = {str(key): key.default() for key in result["data_schema"].schema}
-    assert defaults[CONF_STATUS_OVERRIDES] == "Active=pending, Shipped=in_transit"
+    assert defaults[CONF_STATUS_OVERRIDES] == "Active=copy_found, Shipped=in_transit, Paused=copy_found"
 
 
-@pytest.mark.parametrize("text", ["Active", "Active=waiting", "=pending"])
+@pytest.mark.parametrize("text", ["Active", "Active=sleeping", "=pending"])
 async def test_unknown_status_meanings_are_refused(
     init_integration: MockConfigEntry,
     hass: HomeAssistant,

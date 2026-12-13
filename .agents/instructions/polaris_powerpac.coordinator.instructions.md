@@ -1,9 +1,10 @@
 ---
 name: "Polaris PowerPAC coordinator"
-description: "The aiopolaris-powerpac library as the data source, the check schedule, and the persisted tracker"
-applyTo: "custom_components/**/coordinator/**/*.py, custom_components/polaris_powerpac/__init__.py"
+description: "The aiopolaris-powerpac library as the catalog source, the tracking package, the check schedule, and the persisted tracker"
+applyTo: "custom_components/**/coordinator/**/*.py, custom_components/**/tracking/**/*.py, custom_components/polaris_powerpac/__init__.py"
 paths:
   - "custom_components/**/coordinator/**/*.py"
+  - "custom_components/**/tracking/**/*.py"
   - "custom_components/polaris_powerpac/__init__.py"
 ---
 
@@ -12,18 +13,23 @@ paths:
 Adds to `blueprint.coordinator` and `haci.coordinator`. The design and the library's API are in
 `docs/development/DESIGN.md` §6 and §7.4.
 
-## The source is the library
+## The library fetches and parses; `tracking/` interprets
 
-- **Fetch, parse and track only through `aiopolaris_powerpac`.** One check is `run_check(client, tracker, today,
-scope=…)`; never scrape or parse HTML here, and never add an `api/` package. A missing capability is a library
-  release first.
+- **Request and parse catalog pages only through `aiopolaris_powerpac`** (client, parsers, models, exceptions);
+  never scrape or parse HTML here, and never add an `api/` package. A missing catalog capability is a library release
+  first.
+- **The tracker, projection, metrics and `run_check` belong to `tracking/`,** a package that never imports
+  `homeassistant`, so its tests stay plain pytest. Until they move in from the library (0.10.0), new tracking code
+  goes there and the rest imports them from the library; afterwards nothing imports them from the library.
+- **`Tracker.to_dict()` is the `Store` format.** Changing its structure means raising `STORAGE_VERSION` or its minor
+  version with a migration, behind the stored-data compatibility test.
 - **Give each config entry its own session: `async_create_clientsession(hass)`,** never the shared
   `async_get_clientsession(hass)` the blueprint uses — the login lives in the session's cookies.
 - **Map the library's exceptions here and only here:** `PolarisAuthError` → `ConfigEntryAuthFailed`, other
   `PolarisError` → the failed-check path below. Never retry a login; five failures lock the card.
 - **`today` is `dt_util.now().date()`,** the Home Assistant local date, everywhere the library takes one.
 
-Source: docs/development/decisions/20261212-use-aiopolaris-powerpac.md
+Source: docs/development/decisions/20261213-tracking-package.md
 
 ## Schedule and persistence
 

@@ -1,7 +1,7 @@
 ---
 id: 20261212-use-aiopolaris-powerpac
-status: accepted
-rule: .agents/instructions/polaris_powerpac.coordinator.instructions.md
+status: superseded
+superseded-by: 20261213-tracking-package
 ---
 
 # Use the aiopolaris-powerpac library instead of an own API client

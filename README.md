@@ -49,7 +49,8 @@ public libraries run (web addresses like `…/polaris/…aspx`).
 
 - **One entry per library card**, named after you and the card's last digits; cards from different libraries get the
   library's name.
-- **Repairs** tell you when checks keep failing or the catalog address lacks the library code.
+- **Repairs** tell you when checks fail for a day, when the catalog's pages can no longer be read, or when the catalog
+  address lacks the library code.
 - **Diagnostics** with the card number, PIN and your name removed.
 - Works from its stored history when the catalog is down; nothing disappears over a failed check.
 
@@ -115,11 +116,11 @@ Add each family member's card the same way; every card is its own entry.
 
 Select **Configure** on the card's entry:
 
-| Option                                    | Default | What it does                                                                                               |
-| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| Status label meanings                     | empty   | Only if your library renamed a request status, e.g. `Active=pending` where "Active" means a copy was found |
-| Due soon                                  | 2 days  | How many days before the due date a book counts as due soon                                                |
-| Overdue days before checkouts are blocked | 0 (off) | If your library blocks checkouts once a book is this many days overdue, enter the number (for example 30)  |
+| Option                                    | Default | What it does                                                                                                                       |
+| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Status label meanings                     | empty   | Only if your library uses a request status label differently, e.g. `Active=copy_found` — see [Request statuses](#request-statuses) |
+| Due soon                                  | 2 days  | How many days before the due date a book counts as due soon                                                                        |
+| Overdue days before checkouts are blocked | 0 (off) | If your library blocks checkouts once a book is this many days overdue, enter the number (for example 30)                          |
 
 ## When the catalog is checked
 
@@ -132,6 +133,36 @@ Select **Configure** on the card's entry:
 The first successful check of a day reads everything, so a failed 8:00 check is repeated in full at 12:00. Each check
 logs in, reads its pages one at a time and logs out. To check at other times, turn off **Enable polling for changes**
 in the entry's system options and call **Check library now** from an automation.
+
+## Request statuses
+
+The catalog's Requests page shows a status label for each request. The integration reads it as one of these:
+
+| Shows in Home Assistant | Status name (for the option) | Standard Polaris name | Meaning                                      | Labels recognised automatically                                   |
+| ----------------------- | ---------------------------- | --------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| ⏳ Waiting              | `waiting`                    | `active`              | Your request is in line                      | Requested, Active                                                 |
+| 🔍 Copy found           | `copy_found`                 | `pending`             | A copy was found and is being pulled for you | Pending, Located                                                  |
+| 🚚 In transit           | `in_transit`                 | `in_transit`          | On its way to your pickup location           | Shipped, In transit, In-transit, anything with "transit"          |
+| 📬 Ready for pickup     | `ready`                      | `ready`               | Held for you to pick up                      | Held, Ready for pickup, anything with "ready", "held" or "pickup" |
+| ⏸️ Suspended            | `suspended`                  | `inactive`            | You paused the request and keep your place   | Inactive, Suspended                                               |
+| 📭 Not picked up        | `not_picked_up`              | `unclaimed`           | It was held but not collected in time        | Unclaimed                                                         |
+| 🚫 Not supplied         | `not_supplied`               | `not_supplied`        | No copy could be found                       | Not supplied                                                      |
+| ⌛ Expired              | `expired`                    | `expired`             | No copy was found before the request expired | Expired                                                           |
+| ❌ Cancelled            | `cancelled`                  | `cancelled`           | The request was cancelled                    | Cancelled, Canceled                                               |
+
+**When you need the option:** libraries can rename these labels. Most renames are still recognised — "Shipped" is in
+transit, for example. But a library that uses a standard label for a _different_ status needs telling. A common case:
+a library shows **Active** for "a copy was found" and **Requested** for "waiting in line", while standard Polaris uses
+Active for waiting. The catalog's Requests page usually explains each label; if one of yours means something else than
+the table says, add it to **Status label meanings** in the card's options:
+
+```text
+Active=copy_found
+```
+
+Use the status names from the table (`copy_found`, `suspended`, …) or the standard Polaris names (`pending`,
+`inactive`, …). Several pairs are separated by commas. A label the library does not recognise at all counts as
+waiting.
 
 ## Available Entities
 
@@ -149,10 +180,15 @@ The lists are read-only: books change in the catalog, not in Home Assistant.
 
 - **Books**: one entry per book from the day you requested it to the day it is due or returned, titled with where it
   is now: `Title · ⏳ Waiting #3 of 9, ready ~Dec 20`, `Title · 📖 Due Jan 2`, `Title · ✅ Returned Jan 5, 3 days late`.
-- **Book stages**: one entry per stage, so past stages show the book's history:
-  `⏳ Waited 8 days` → `🚚 In transit` → `📬 Ready` → `📖 Due Jan 2`.
+- **Book stages**: one entry per status, so past stages show the book's history:
+  `Title · ⏳ Waited 8 days` → `Title · 🚚 In transit` → `Title · 📬 Ready` → `Title · 📖 Due Jan 2`. A book returned
+  late gets its overdue days as a stage of their own. Moving up in line updates the current entry; it does not start a
+  new one.
 
-Both calendars are offered while their styles are compared; one may be removed before version 1.0.
+The current entry's description shows the latest details: position in line, copies on the shelf and checked out, and
+the estimated ready date. Both calendars are built from the stored history whenever they are shown, so renewals and
+moving estimates need nothing to be edited. They are offered side by side while their styles are compared; one may be
+removed before version 1.0.
 
 ### Sensors
 
@@ -171,9 +207,12 @@ Both calendars are offered while their styles are compared; one may be removed b
 | Last successful check     | (Diagnostic) when the catalog last answered, and whether it was a full check          |
 | Checkouts blocked from    | The earliest day an overdue book blocks checkouts, and which book (only when enabled) |
 
-**One sensor per book**, named after its title, shows the book's status and carries its details: author, due date,
-renewals left, checked out on and at, requested on, position in line, pickup location, estimated ready date, pick up by,
-returned on, and its catalog record number. It is removed the day after the book is returned or the request ended.
+**One sensor per book**, named after its title, shows the book's status (see [Request statuses](#request-statuses),
+plus `📖 Checked out`, `⚠️ Overdue` and `✅ Returned`) and carries its details as dates, never countdowns: author,
+catalog record number, checked out on and at, due date, renewals left and whether it can be renewed, requested on,
+position in line and people in line, pickup location, estimated ready date with earliest and latest, copies on the
+shelf and checked out (while waiting in line), ready since, pick up by, returned on, and — with the blocking option on
+— the day it blocks checkouts. It is removed the day after the book is returned or the request ended.
 
 ### Binary sensor
 
@@ -184,8 +223,10 @@ returned on, and its catalog record number. It is removed the day after the book
 
 ### `polaris_powerpac.refresh_data` — Check library now
 
-Checks the card's catalog now: everything if today's 8:00 check has not succeeded yet, otherwise only the requests. A
-call within 5 minutes of the last check is answered from the stored data.
+Checks the card's catalog now: everything if today's 8:00 check has not succeeded yet, otherwise only the requests, and
+nothing while no request is open. A call within 5 minutes of the last check is answered from the stored data. The
+response says whether the catalog was asked (`checked`), whether it worked (`success`), what was read (`scope`) and when
+the data last came from the catalog (`last_success`).
 
 ```yaml
 action: polaris_powerpac.refresh_data
@@ -195,7 +236,8 @@ data:
 
 ### `polaris_powerpac.get_copy_status` — Get copy status
 
-Looks up any title's copies by status and branch, and how many requests are on it. Uses the catalog's public pages.
+Looks up any title's copies by status (`87 copies: 63 checked out, 11 held, 7 in transit, 6 on order`) and by branch,
+and how many requests are on it. Uses the catalog's public pages, without logging in.
 
 ```yaml
 action: polaris_powerpac.get_copy_status
@@ -213,12 +255,20 @@ Every change the catalog shows is fired as an event for automations, named `pola
 `request_unclaimed`, `request_not_supplied` and `request_removed`. Each carries `config_entry_id`, `record_id`,
 `title`, `on` and the event's details. See [docs/user/EXAMPLES.md](docs/user/EXAMPLES.md).
 
+The **logbook** shows new requests, renewals, changed due dates, books due soon and reverted returns on the book's
+sensor; status changes appear there through the sensor itself.
+
 ## Troubleshooting
 
 ### The PIN was refused
 
 When your library changes your PIN, the next check is refused and Home Assistant shows **Authentication expired**
 for the card. Select it and enter the new PIN. The integration does not try again by itself, so the card is not locked.
+
+### A found copy still shows as waiting
+
+Your library probably uses a different label for "copy found" — see [Request statuses](#request-statuses). After
+changing the option, the next check (or **Check library now**) applies it.
 
 ### The catalog moved
 

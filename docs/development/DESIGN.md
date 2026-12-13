@@ -520,7 +520,9 @@ with the stored PIN; a different card number is refused (`wrong_account`). The P
 
 - `status_overrides` — UI as label → state pairs; offer `HoldStatus` values
   (`active, pending, in_transit, ready, inactive, …`). For this user:
-  `Active → pending`. (Possibly a simple text field `Active=pending, …`.)
+  `Active → pending`. **As built:** one text field `Active=copy_found, …`; it takes the names the integration shows
+  (`waiting`, `copy_found`, `in_transit`, `ready`, `suspended`, `not_picked_up`, `not_supplied`, `expired`,
+  `cancelled`) or the standard Polaris names, stores the standard ones, and shows the friendly ones when reopened.
 - due-soon days (default 2) → `Tracker(due_soon_days=…)`.
 - overdue days before checkouts are blocked (default 0 = the library has no such rule; §3).
 

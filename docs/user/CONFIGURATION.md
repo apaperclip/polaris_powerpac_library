@@ -26,15 +26,28 @@ Select **Configure** on the card's entry.
 
 ### Status label meanings
 
-Libraries can rename the request statuses Polaris shows. Some use **Active** for "a copy was found" where standard
-Polaris means "waiting in line". If your catalog's request page explains its statuses and one differs, map it:
+Libraries can rename the request status labels Polaris shows. Most renames are recognised — "Shipped" means in
+transit, for example — but a library that uses a standard label for a _different_ status needs telling. A common case
+is **Active** for "a copy was found", where standard Polaris uses Active for "waiting in line":
 
 ```text
-Active=pending
+Active=copy_found
 ```
 
-The statuses you can map to: `active` (waiting in line), `pending` (copy found), `in_transit`, `ready`, `inactive`
-(suspended), `unclaimed`, `not_supplied`, `expired`, `cancelled`.
+| Status name     | Standard Polaris name | Shows as            | Labels recognised automatically                                   |
+| --------------- | --------------------- | ------------------- | ----------------------------------------------------------------- |
+| `waiting`       | `active`              | ⏳ Waiting          | Requested, Active                                                 |
+| `copy_found`    | `pending`             | 🔍 Copy found       | Pending, Located                                                  |
+| `in_transit`    | `in_transit`          | 🚚 In transit       | Shipped, In transit, In-transit, anything with "transit"          |
+| `ready`         | `ready`               | 📬 Ready for pickup | Held, Ready for pickup, anything with "ready", "held" or "pickup" |
+| `suspended`     | `inactive`            | ⏸️ Suspended        | Inactive, Suspended                                               |
+| `not_picked_up` | `unclaimed`           | 📭 Not picked up    | Unclaimed                                                         |
+| `not_supplied`  | `not_supplied`        | 🚫 Not supplied     | Not supplied                                                      |
+| `expired`       | `expired`             | ⌛ Expired          | Expired                                                           |
+| `cancelled`     | `cancelled`           | ❌ Cancelled        | Cancelled, Canceled                                               |
+
+Either name works in the option. Labels are matched whole and without regard to case; a date the catalog adds ("Active
+(as of 12/11/2026)") is ignored. The change applies at the next check.
 
 ### Checkouts blocked
 

@@ -300,10 +300,10 @@ there.
 > below. The project's [AI policy](AI_POLICY.md) describes how AI is used here.
 >
 > - **AI assistance:** predominant — the integration and the [aiopolaris-powerpac](https://github.com/apaperclip/aiopolaris_powerpac) library it uses were written with an AI coding agent
-> - **Human review:** [maintainer: complete / partial / spot-checked / not performed]
+> - **Human review:** spot-checked
 > - **Automated tests:** the integration's test suite runs against a fake catalog (no network); the library has its own suite against anonymised pages from a real catalog
-> - **Real-device or service testing:** [maintainer: describe, or state "not performed"]
-> - **Work behind it:** [maintainer: describe, or state "not stated"]
+> - **Real-device or service testing:** tested with one library card
+> - **Work behind it:** validated against one library and real borrowing habits
 > - **Maturity and known limitations:** pre-release (0.x). Built against one library's Polaris PowerPAC catalog (version 8.1); other PowerPAC catalogs may differ. Only printed books and other physical items; e-books from OverDrive/Libby are not included.
 >
 > If you encounter unexpected behavior, please [open an issue](../../issues) on GitHub.

@@ -162,6 +162,8 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 - `entity_utils/` — entity helpers (device info, state formatting)
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations
+- `tracking/` — the card's history, projections, metrics and check orchestration; never imports `homeassistant`
+  (Source: docs/development/decisions/20261213-tracking-package.md)
 - `utils/` — integration-wide utilities
 
 Top-level modules beside these: `config_flow.py` (only a discovery shim; the real flow lives in

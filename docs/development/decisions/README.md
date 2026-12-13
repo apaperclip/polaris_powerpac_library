@@ -7,12 +7,14 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                                        | Decision                                                           | Rule                                                                |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| [20261212-use-aiopolaris-powerpac](20261212-use-aiopolaris-powerpac.md)                       | Use the aiopolaris-powerpac library instead of an own API client   | `.agents/instructions/polaris_powerpac.coordinator.instructions.md` |
-| [20261212-unique-id-hashed-card-number](20261212-unique-id-hashed-card-number.md)             | Identify a config entry by the hashed library card number alone    | `.agents/instructions/polaris_powerpac.config_flow.instructions.md` |
-| [20261212-scheduled-checks-persisted-history](20261212-scheduled-checks-persisted-history.md) | Check at fixed times of day and keep serving the persisted history | `.agents/instructions/polaris_powerpac.coordinator.instructions.md` |
+| Record                                                                                        | Decision                                                                      | Rule                                                                             |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [20261213-tracking-package](20261213-tracking-package.md)                                     | Move tracking into a `tracking/` package; the library only fetches and parses | `.agents/instructions/polaris_powerpac.coordinator.instructions.md`, `AGENTS.md` |
+| [20261212-unique-id-hashed-card-number](20261212-unique-id-hashed-card-number.md)             | Identify a config entry by the hashed library card number alone               | `.agents/instructions/polaris_powerpac.config_flow.instructions.md`              |
+| [20261212-scheduled-checks-persisted-history](20261212-scheduled-checks-persisted-history.md) | Check at fixed times of day and keep serving the persisted history            | `.agents/instructions/polaris_powerpac.coordinator.instructions.md`              |
 
 ## History
 
-None yet.
+| Record                                                                  | Decision                                                         | Status     | Superseded by                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------- | --------------------------------------------------------- |
+| [20261212-use-aiopolaris-powerpac](20261212-use-aiopolaris-powerpac.md) | Use the aiopolaris-powerpac library instead of an own API client | superseded | [20261213-tracking-package](20261213-tracking-package.md) |

@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+
+# script/library: Run the aiopolaris_powerpac library's own checks beside the integration
+#
+# The library working copy sits next to this repository (in the dev container: /workspaces/aiopolaris_powerpac,
+# mounted from the host folder in POLARIS_LIB_DIR). Its tools run in an environment of their own, outside the
+# working copy and outside Home Assistant's venv, so the host's .venv and the integration's packages are never
+# touched. The library's ruff, mypy and pytest versions come from its own uv.lock.
+#
+# Usage:
+#   ./script/library setup   # the container's tools in the library folder, then sync
+#   ./script/library sync    # uv sync --locked into the library's environment
+#   ./script/library test    # pytest with the library's coverage gate (fail_under in its pyproject.toml)
+#   ./script/library lint    # ruff check src tests
+#   ./script/library types   # mypy, strict, as the library's CI runs it
+#   ./script/library check   # sync, lint, types and test, like the library's CI
+#
+# Environment:
+#   LIBRARY_DIR   the working copy (default: ../aiopolaris_powerpac beside this repository)
+#   LIBRARY_VENV  its environment (default: ~/.venvs/aiopolaris_powerpac)
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
+# shellcheck source=script/.lib/output.sh
+source "$SCRIPT_DIR/.lib/output.sh"
+
+LIBRARY_DIR="${LIBRARY_DIR:-$(dirname "$PWD")/aiopolaris_powerpac}"
+LIBRARY_VENV="${LIBRARY_VENV:-$HOME/.venvs/aiopolaris_powerpac}"
+MISE_TOOLS_FILE="$HOME/.config/mise/conf.d/aiopolaris-powerpac-tools.toml"
+
+usage() {
+    sed -n '/^# Usage:/,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+# Pin the container's tools for every folder, so uv and rg also work inside the library working copy. Only the
+# integration's [tools] are copied; its [env] would switch the library folder to Home Assistant's venv.
+write_mise_tools() {
+    local files=(mise.toml)
+    [[ -n ${MISE_ENV:-} && -f "mise.${MISE_ENV}.toml" ]] && files+=("mise.${MISE_ENV}.toml")
+    [[ -f .config/mise/conf.d/project.toml ]] && files+=(.config/mise/conf.d/project.toml)
+    mkdir -p "$(dirname "$MISE_TOOLS_FILE")"
+    {
+        echo "# Written by polaris_powerpac_library script/library setup; rewritten on every container creation."
+        echo "[tools]"
+        for file in "${files[@]}"; do
+            yq -p toml -o json '.tools // {}' "$file"
+        done | jq -rs 'add | to_entries[] | select(.value | type == "string") | "\(.key) = \(.value | @json)"'
+    } >"$MISE_TOOLS_FILE"
+    log_success "Container tools pinned for every folder: ${MISE_TOOLS_FILE/#$HOME/\~}"
+}
+
+in_library() {
+    # VIRTUAL_ENV points at Home Assistant's venv in this repository; uv must use the library's own.
+    env -u VIRTUAL_ENV UV_PROJECT_ENVIRONMENT="$LIBRARY_VENV" UV_LINK_MODE=copy \
+        uv run --directory "$LIBRARY_DIR" --locked "$@"
+}
+
+sync() {
+    log_header "Syncing the library's environment"
+    env -u VIRTUAL_ENV UV_PROJECT_ENVIRONMENT="$LIBRARY_VENV" UV_LINK_MODE=copy \
+        uv sync --directory "$LIBRARY_DIR" --locked --quiet
+    log_success "Library environment: ${LIBRARY_VENV/#$HOME/\~}"
+}
+
+command_name="${1:-}"
+if [[ -z $command_name || $command_name == -h || $command_name == --help ]]; then
+    usage
+    exit 0
+fi
+
+if [[ ! -f "$LIBRARY_DIR/pyproject.toml" ]]; then
+    log_warning "No library working copy at $LIBRARY_DIR — nothing to do"
+    log_info "In the dev container, set POLARIS_LIB_DIR on the host and rebuild; see docs/development/LIBRARY_WORKSPACE.md"
+    exit 0
+fi
+
+case "$command_name" in
+setup)
+    write_mise_tools
+    sync
+    ;;
+sync)
+    sync
+    ;;
+test)
+    log_header "Library tests"
+    in_library pytest -q --cov --cov-report=term-missing:skip-covered
+    ;;
+lint)
+    log_header "Library lint"
+    in_library ruff check src tests
+    ;;
+types)
+    log_header "Library type check"
+    in_library mypy
+    ;;
+check)
+    sync
+    log_header "Library lint"
+    in_library ruff check src tests
+    log_header "Library type check"
+    in_library mypy
+    log_header "Library tests"
+    in_library pytest -q --cov --cov-report=term-missing:skip-covered
+    log_success "Library checks passed"
+    ;;
+*)
+    log_error "Unknown command: $command_name"
+    usage
+    exit 2
+    ;;
+esac

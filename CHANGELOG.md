@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0-beta.1...v0.2.1-beta.1) (2026-12-14)
+
+
+### 📦 Updated dependencies
+
+* **dev:** develop the library and the integration in one container ([#11](https://github.com/apaperclip/polaris_powerpac_library/issues/11)) ([306d9cf](https://github.com/apaperclip/polaris_powerpac_library/commit/306d9cfa867ee584cc686ccabd1e217e792a1b20))
+
 ## [0.2.0-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.1.0...v0.2.0-beta.1) (2026-12-13)
 
 

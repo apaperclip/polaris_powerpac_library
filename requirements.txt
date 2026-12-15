@@ -2,7 +2,7 @@
 # These are installed by Home Assistant when the integration is loaded
 # See custom_components/polaris_powerpac/manifest.json for the authoritative list
 
-aiopolaris-powerpac==0.10.0
+aiopolaris-powerpac==0.11.0
 
 # Note: Home Assistant core dependencies are already available
 # Only list additional packages your integration needs

@@ -12,11 +12,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from aiopolaris_powerpac import Tracker
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.polaris_powerpac.const import DOMAIN, STORAGE_VERSION
+from custom_components.polaris_powerpac.tracking import Tracker
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -57,6 +57,7 @@ async def test_a_card_set_up_from_the_stored_history_reads_and_writes_it_unchang
     await hass.async_block_till_done()
 
     coordinator = config_entry.runtime_data.coordinator
+    assert type(coordinator.tracker) is Tracker
     assert mock_api.scopes == []
     assert coordinator.tracker.last_loans_update == LAST_FULL_CHECK
     assert {journey.title for journey in coordinator.data.checked_out} == {

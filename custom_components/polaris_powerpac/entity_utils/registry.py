@@ -10,8 +10,7 @@ from homeassistant.helpers import entity_registry as er
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from aiopolaris_powerpac import Journey
-
+    from custom_components.polaris_powerpac.tracking import Journey
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 

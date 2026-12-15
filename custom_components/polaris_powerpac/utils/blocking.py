@@ -9,15 +9,14 @@ rule.
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from aiopolaris_powerpac import JourneyState
-
 from custom_components.polaris_powerpac.const import CONF_BLOCK_OVERDUE_DAYS
+from custom_components.polaris_powerpac.tracking import JourneyState
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from typing import Any
 
-    from aiopolaris_powerpac import Journey
+    from custom_components.polaris_powerpac.tracking import Journey
 
 ON_LOAN = frozenset({JourneyState.CHECKED_OUT, JourneyState.OVERDUE})
 

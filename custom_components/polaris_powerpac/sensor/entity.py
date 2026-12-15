@@ -11,9 +11,8 @@ from homeassistant.components.sensor import SensorEntity, SensorEntityDescriptio
 from homeassistant.const import ATTR_ENTITY_ID
 
 if TYPE_CHECKING:
-    from aiopolaris_powerpac import Journey
-
     from custom_components.polaris_powerpac.coordinator import LibraryData
+    from custom_components.polaris_powerpac.tracking import Journey
     from homeassistant.helpers.typing import StateType
 
 

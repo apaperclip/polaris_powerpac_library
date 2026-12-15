@@ -5,13 +5,14 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from aiopolaris_powerpac import CheckScope, PolarisConnectionError
+from aiopolaris_powerpac import PolarisConnectionError
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.polaris_powerpac.const import DOMAIN
 from custom_components.polaris_powerpac.service_actions import SERVICE_GET_COPY_STATUS, SERVICE_REFRESH_DATA
+from custom_components.polaris_powerpac.tracking import CheckScope
 from homeassistant.const import ATTR_CONFIG_ENTRY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError

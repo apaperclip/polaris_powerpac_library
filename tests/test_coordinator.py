@@ -4,12 +4,13 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
 
-from aiopolaris_powerpac import Account, CheckScope, HoldStatus, PolarisAuthError, PolarisConnectionError, Tracker
+from aiopolaris_powerpac import Account, HoldStatus, PolarisAuthError, PolarisConnectionError
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
 from custom_components.polaris_powerpac.const import DOMAIN
+from custom_components.polaris_powerpac.tracking import CheckScope, Tracker
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant

@@ -22,6 +22,7 @@ REBUILD_HOUR: Final = 0
 REBUILD_MINUTE: Final = 1
 
 STORAGE_VERSION: Final = 1
+STORAGE_MINOR_VERSION: Final = 1
 
 # The unique ID suffix of a book's status sensor: `{entry_id}_{journey_id}_status`.
 BOOK_KEY_SUFFIX: Final = "_status"

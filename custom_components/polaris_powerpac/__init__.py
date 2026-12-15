@@ -5,18 +5,17 @@ For more details about this integration, please refer to:
 https://github.com/apaperclip/polaris_powerpac_library
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from aiopolaris_powerpac import PolarisClient
 
 from homeassistant.const import CONF_URL, Platform
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_loaded_integration
 
-from .const import CONF_CARD_NUMBER, CONF_PIN, CONF_STATUS_OVERRIDES, DOMAIN, STORAGE_VERSION
-from .coordinator import PolarisPowerpacDataUpdateCoordinator
+from .const import CONF_CARD_NUMBER, CONF_PIN, CONF_STATUS_OVERRIDES, DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .coordinator import PolarisPowerpacDataUpdateCoordinator, PolarisPowerpacStore
 from .coordinator.base import async_delete_issues
 from .data import PolarisPowerpacData
 from .service_actions import async_setup_services
@@ -48,8 +47,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
-def _store(hass: HomeAssistant, entry: PolarisPowerpacConfigEntry) -> Store[dict[str, Any]]:
-    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
+def _store(hass: HomeAssistant, entry: PolarisPowerpacConfigEntry) -> PolarisPowerpacStore:
+    return PolarisPowerpacStore(
+        hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}", minor_version=STORAGE_MINOR_VERSION
+    )
 
 
 async def async_setup_entry(

@@ -21,8 +21,9 @@ Adds to `blueprint.coordinator` and `haci.coordinator`. The design and the libra
 - **The tracker, projection, metrics and `run_check` belong to `tracking/`,** a package that never imports
   `homeassistant`, so its tests stay plain pytest. Until they move in from the library (0.10.0), new tracking code
   goes there and the rest imports them from the library; afterwards nothing imports them from the library.
-- **`Tracker.to_dict()` is the `Store` format.** Changing its structure means raising `STORAGE_VERSION` or its minor
-  version with a migration, behind the stored-data compatibility test.
+- **`Tracker.to_dict()` is the `Store` format.** Changing its structure means raising `STORAGE_VERSION` or
+  `STORAGE_MINOR_VERSION` with a step in `PolarisPowerpacStore._async_migrate_func` (`coordinator/store.py`), behind
+  the stored-data compatibility test (`tests/test_storage_compat.py`).
 - **Give each config entry its own session: `async_create_clientsession(hass)`,** never the shared
   `async_get_clientsession(hass)` the blueprint uses — the login lives in the session's cookies.
 - **Map the library's exceptions here and only here:** `PolarisAuthError` → `ConfigEntryAuthFailed`, other

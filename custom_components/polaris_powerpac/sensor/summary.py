@@ -3,18 +3,15 @@
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
-from aiopolaris_powerpac import JourneyState
-from aiopolaris_powerpac.tracker import WAITING_STATES
-
+from custom_components.polaris_powerpac.tracking import WAITING_STATES, JourneyState
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import PERCENTAGE, UnitOfTime
 
 from .entity import PolarisPowerpacSensorEntityDescription
 
 if TYPE_CHECKING:
-    from aiopolaris_powerpac import Journey
-
     from custom_components.polaris_powerpac.coordinator import LibraryData
+    from custom_components.polaris_powerpac.tracking import Journey
 
 
 def _checked_out(data: LibraryData) -> list[Journey]:

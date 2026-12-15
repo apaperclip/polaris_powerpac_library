@@ -8,21 +8,12 @@ import logging
 from typing import Any
 from unittest.mock import patch
 
-from aiopolaris_powerpac import (
-    Account,
-    Checkout,
-    CheckResult,
-    CheckScope,
-    Hold,
-    HoldStatus,
-    PolarisError,
-    Tracker,
-    normalize_catalog_url,
-)
+from aiopolaris_powerpac import Account, Checkout, Hold, HoldStatus, PolarisError, normalize_catalog_url
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.polaris_powerpac.const import CONF_CARD_NUMBER, CONF_PIN, DOMAIN
+from custom_components.polaris_powerpac.tracking import CheckResult, CheckScope, Tracker
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util

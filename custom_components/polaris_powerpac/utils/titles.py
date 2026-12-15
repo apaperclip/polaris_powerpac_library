@@ -12,9 +12,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from aiopolaris_powerpac import JourneyState
-
 from custom_components.polaris_powerpac.const import CONF_DUE_SOON_DAYS, DEFAULT_DUE_SOON_DAYS
+from custom_components.polaris_powerpac.tracking import JourneyState
 
 from .blocking import block_date, block_overdue_days
 
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from typing import Any
 
-    from aiopolaris_powerpac import Journey
+    from custom_components.polaris_powerpac.tracking import Journey
 
 SEPARATOR = " · "
 

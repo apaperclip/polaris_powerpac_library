@@ -3,15 +3,7 @@
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from aiopolaris_powerpac import (
-    CheckScope,
-    PolarisAuthError,
-    PolarisError,
-    PolarisParseError,
-    Tracker,
-    run_check,
-    summary,
-)
+from aiopolaris_powerpac import PolarisAuthError, PolarisError, PolarisParseError
 
 from custom_components.polaris_powerpac.const import (
     CHECK_HOURS,
@@ -22,6 +14,7 @@ from custom_components.polaris_powerpac.const import (
     REBUILD_HOUR,
     REBUILD_MINUTE,
 )
+from custom_components.polaris_powerpac.tracking import CheckScope, Tracker, run_check, summary
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
@@ -40,9 +33,10 @@ PARSE_ERRORS_FOR_ISSUE = 3
 FAILING_FOR_ISSUE = timedelta(days=1)
 
 if TYPE_CHECKING:
-    from aiopolaris_powerpac import CheckResult, PolarisClient
+    from aiopolaris_powerpac import PolarisClient
 
     from custom_components.polaris_powerpac.data import PolarisPowerpacConfigEntry
+    from custom_components.polaris_powerpac.tracking import CheckResult
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.storage import Store
 

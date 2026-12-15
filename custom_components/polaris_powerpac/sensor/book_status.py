@@ -3,11 +3,9 @@
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
-from aiopolaris_powerpac import JourneyState
-from aiopolaris_powerpac.tracker import WAITING_STATES
-
 from custom_components.polaris_powerpac.const import BOOK_KEY_SUFFIX
 from custom_components.polaris_powerpac.entity import PolarisPowerpacEntity
+from custom_components.polaris_powerpac.tracking import WAITING_STATES, JourneyState
 from custom_components.polaris_powerpac.utils.blocking import block_date, block_overdue_days
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.core import callback
@@ -16,10 +14,9 @@ from homeassistant.helpers import entity_registry as er
 if TYPE_CHECKING:
     from datetime import date
 
-    from aiopolaris_powerpac import Journey
-
     from custom_components.polaris_powerpac.coordinator import PolarisPowerpacDataUpdateCoordinator
     from custom_components.polaris_powerpac.data import PolarisPowerpacConfigEntry
+    from custom_components.polaris_powerpac.tracking import Journey
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 

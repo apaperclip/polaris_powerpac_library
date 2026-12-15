@@ -258,6 +258,9 @@ split-on-trailing-comma = false
     "D",       # Docstrings not required in tests
     "PTH",     # Use pathlib - temporary exemption for tests
 ]
+"tests/tracking/*" = [
+    "TID251",  # the tracking tests import their own helpers (fake_catalog, test_tracker)
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 25

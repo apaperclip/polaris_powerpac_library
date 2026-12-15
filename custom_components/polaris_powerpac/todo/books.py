@@ -12,9 +12,8 @@ from homeassistant.core import callback
 from homeassistant.helpers.entity import EntityDescription
 
 if TYPE_CHECKING:
-    from aiopolaris_powerpac import Journey
-
     from custom_components.polaris_powerpac.coordinator import LibraryData, PolarisPowerpacDataUpdateCoordinator
+    from custom_components.polaris_powerpac.tracking import Journey
 
 # How long finished books stay in the lists as completed items.
 FINISHED_DAYS = 30

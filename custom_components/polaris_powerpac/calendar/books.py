@@ -17,8 +17,7 @@ from homeassistant.components.calendar import CalendarEntity, CalendarEntityDesc
 from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
-    from aiopolaris_powerpac import Journey
-
+    from custom_components.polaris_powerpac.tracking import Journey
     from homeassistant.core import HomeAssistant
 
 

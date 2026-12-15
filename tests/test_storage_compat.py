@@ -16,6 +16,7 @@ from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.polaris_powerpac.const import DOMAIN, STORAGE_VERSION
+from custom_components.polaris_powerpac.coordinator import PolarisPowerpacStore
 from custom_components.polaris_powerpac.tracking import Tracker
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -58,6 +59,7 @@ async def test_a_card_set_up_from_the_stored_history_reads_and_writes_it_unchang
 
     coordinator = config_entry.runtime_data.coordinator
     assert type(coordinator.tracker) is Tracker
+    assert type(coordinator.store) is PolarisPowerpacStore
     assert mock_api.scopes == []
     assert coordinator.tracker.last_loans_update == LAST_FULL_CHECK
     assert {journey.title for journey in coordinator.data.checked_out} == {
@@ -75,3 +77,25 @@ async def test_a_card_set_up_from_the_stored_history_reads_and_writes_it_unchang
     await coordinator.store.async_save(coordinator._stored())  # noqa: SLF001
 
     assert json.dumps(hass_storage[key]["data"], ensure_ascii=False) == json.dumps(stored["data"], ensure_ascii=False)
+
+
+async def test_history_saved_by_a_newer_minor_version_still_loads(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+    mock_api: Any,
+    config_entry: MockConfigEntry,
+) -> None:
+    """After going back one release, a file a newer minor version wrote keeps its history."""
+    stored = _fixture()
+    key = f"{DOMAIN}.{config_entry.entry_id}"
+    hass_storage[key] = {**stored, "key": key, "minor_version": stored["minor_version"] + 1}
+    freezer.move_to(datetime(2026, 11, 20, 10, tzinfo=dt_util.get_default_time_zone()))
+
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    coordinator = config_entry.runtime_data.coordinator
+    assert mock_api.scopes == []
+    assert coordinator.tracker.to_dict() == stored["data"]["tracker"]

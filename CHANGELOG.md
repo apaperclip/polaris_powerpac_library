@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.2](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0-beta.1...v0.2.0-beta.2) (2026-12-15)
+
+
+### 📦 Updated dependencies
+
+* **deps:** pin aiopolaris-powerpac 0.11.0 ([#15](https://github.com/apaperclip/polaris_powerpac_library/issues/15)) ([c144283](https://github.com/apaperclip/polaris_powerpac_library/commit/c144283772410aea8d9438d00e6efcb044bf617d))
+
 ## [0.2.0-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.1.0...v0.2.0-beta.1) (2026-12-13)
 
 

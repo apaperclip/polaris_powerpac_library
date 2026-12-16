@@ -14,6 +14,7 @@ PY
 then
     log_info "aiopolaris_powerpac: the editable working copy; Home Assistant skips its pip check"
     hass() {
-        command hass --skip-pip-packages aiopolaris-powerpac "$@"
+        # After the caller's arguments: script/develop finds its own instance by "hass --config <dir>".
+        command hass "$@" --skip-pip-packages aiopolaris-powerpac
     }
 fi

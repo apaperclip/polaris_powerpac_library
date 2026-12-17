@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+# script/demo-catalog: Serve a demo Polaris PowerPAC catalog of made-up books for the development instance
+#
+# Starts a fake catalog on 127.0.0.1 that aiopolaris-powerpac reads like a real one, from a YAML scenario. Add the
+# integration on the development instance with the address, card and PIN it prints; edit the scenario and the next
+# check shows the change, and each check moves the books' progress: on one step. The first run copies
+# script/demo-catalog.yaml to .local/demo-catalog.yaml, the copy to edit; progress is kept in
+# .local/demo-catalog.state.json. The guide: docs/development/DEMO_CATALOG.md.
+#
+# Usage:
+#   ./script/demo-catalog                  # serve .local/demo-catalog.yaml on port 8765
+#   ./script/demo-catalog --port 8766      # another port
+#   ./script/demo-catalog --reset          # start over from script/demo-catalog.yaml, progress included
+#   ./script/demo-catalog --scenario FILE  # serve another scenario file
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
+# shellcheck source=script/.lib/output.sh
+source "$SCRIPT_DIR/.lib/output.sh"
+
+PORT=8765
+SCENARIO=".local/demo-catalog.yaml"
+RESET=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+    --port)
+        PORT="$2"
+        shift 2
+        ;;
+    --scenario)
+        SCENARIO="$2"
+        shift 2
+        ;;
+    --reset)
+        RESET=true
+        shift
+        ;;
+    -h | --help)
+        sed -n '/^# Usage:/,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+    *) die "Unknown option: $1 (see --help)" ;;
+    esac
+done
+
+if [[ $SCENARIO == ".local/demo-catalog.yaml" && ($RESET == true || ! -f $SCENARIO) ]]; then
+    mkdir -p .local
+    cp script/demo-catalog.yaml "$SCENARIO"
+    rm -f "${SCENARIO%.yaml}.state.json"
+    log_info "Scenario copied from script/demo-catalog.yaml to $SCENARIO — edit that copy"
+fi
+[[ -f $SCENARIO ]] || die "No scenario at $SCENARIO"
+
+activate_venv
+
+log_header "Demo catalog"
+log_info "Catalog address: http://localhost:${PORT}/polaris/default.aspx?ctx=7.1033.0.0.1"
+log_info "Card number and PIN: the card: and pin: lines in $SCENARIO (1234 / 0000 by default)"
+log_info "Scenario: $SCENARIO — read again on every request; stop with Ctrl+C"
+exec python script/demo_catalog.py --scenario "$SCENARIO" --port "$PORT"

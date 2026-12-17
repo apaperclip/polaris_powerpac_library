@@ -1,0 +1,188 @@
+# Demo catalog scenario for script/demo-catalog: made-up books for the development instance.
+# The guide: docs/development/DEMO_CATALOG.md.
+#
+# script/demo-catalog copies this file to .local/demo-catalog.yaml on first run; edit that copy. It is read again on
+# every request, so a change shows at the integration's next check ("Check library now" in Developer tools →
+# Actions). Dates are days from today: -3 is three days ago, 5 is in five days; YYYY-MM-DD also works.
+#
+# progress: moves a book on by one step after every check (the integration logs out at the end of each one): the
+# first check shows the book as written here, the next check shows the first step, and so on.
+# A step changes the fields it names; numbers in it count from the day the step happens. Special steps:
+#   picked_up: {due: 21}   the request is picked up: it leaves Requests and appears in Items Out, linked to the request
+#   returned: true         the loan leaves Items Out
+#   removed: true          the request leaves the Requests list
+#   {}                     nothing happens at that check
+# starts: N keeps a book hidden until N checks have passed: a request placed, or a book checked out, mid-story.
+# Progress is kept in .local/demo-catalog.state.json; script/demo-catalog --reset starts over.
+#
+# Editing by hand works too: moving a book from requests: to checked_out: is a pickup, removing it from checked_out:
+# a return. A request whose status is cancelled, expired, unclaimed or not_supplied has ended.
+#
+# Returns, renewals and new due dates show at the next full check (the day's first, at 08:00). A pickup makes the
+# integration read Items Out at once, so it shows straight away.
+
+# What the integration's setup asks for. Catalog address:
+#   http://localhost:8765/polaris/default.aspx?ctx=7.1033.0.0.1
+# (localhost, not 127.0.0.1: Home Assistant's web sessions refuse cookies from a bare IP address, so a login there fails)
+card: "1234"
+pin: "0000"
+
+branches: [Example Branch, Sample Branch]
+
+checked_out:
+  - title: The Lantern Keeper
+    author: Marlowe, Ida
+    checked_out: -9
+    due: 12
+    renewals_left: 2
+    progress: [{ due: 30, renewals_left: 1 }, {}, { returned: true }] # renewed, then returned on time
+  - title: Seven Quiet Harbors
+    author: Okafor, Ben
+    checked_out: -20
+    due: 1 # due tomorrow: "due soon"
+    renewals_left: 1
+    progress: [{ due: 21, renewals_left: 0 }, {}, {}, {}, { returned: true }] # renewed at the last minute
+  - title: A Field Guide to Clouds
+    author: Lindqvist, Petra
+    checked_out: -25
+    due: -3 # overdue, and someone else is waiting for it
+    renewals_left: 0
+    progress: [{}, { returned: true }] # returned late
+  - title: The Copper Orchard
+    author: Reyes, Tomas
+    checked_out: -2
+    due: 19
+    renewals_left: 2
+    copies: { in: 2, out: 1 }
+    progress: [{}, {}, { due: 26 }, {}, {}, { returned: true }] # the library moves the due date
+  - title: Moss and Granite # checked out mid-story
+    author: Fairweather, June
+    starts: 3
+    due: 21
+    renewals_left: 2
+    progress: [{}, {}, { due: 35, renewals_left: 1 }, {}, { returned: true }]
+
+# status: waiting, copy_found, in_transit, ready, suspended, cancelled, expired, unclaimed or not_supplied
+# (shown with Polaris's standard labels; add label: to show your own, e.g. label: Active for a copy_found request).
+requests:
+  - title: Notes from the Night Train
+    author: Abara, Chidi
+    status: waiting
+    position: 3
+    of: 9
+    placed: -21
+    copies: { out: 5, held: 2, in_transit: 1, on_order: 1 }
+    progress: # the whole journey: up the line, found, shipped, ready, picked up
+      - { position: 2 }
+      - { position: 1 }
+      - { status: copy_found }
+      - { status: in_transit }
+      - { status: ready, pickup_by: 7 }
+      - { picked_up: { due: 21 } }
+  - title: Winter in the Atlas
+    author: Novak, Hana
+    status: waiting
+    position: 14
+    of: 15
+    placed: -4
+    copies: { out: 6 }
+    progress: # a long line, moving while more people join
+      - { position: 12 }
+      - { position: 11, of: 16 }
+      - { position: 9 }
+      - { position: 7, of: 17 }
+      - { position: 6 }
+      - { position: 4 }
+      - { position: 3, of: 18 }
+      - { position: 1 }
+      - { status: copy_found }
+      - { status: in_transit }
+      - { status: ready, pickup_by: 7 }
+  - title: The Glass Cartographer
+    author: Sato, Emi
+    status: copy_found
+    placed: -30
+    since: -1
+    progress:
+      - { status: in_transit }
+      - { status: ready, pickup_by: 7 }
+      - { picked_up: { due: 21 } }
+  - title: Small Hours
+    author: Duarte, Luis
+    status: in_transit
+    placed: -26
+    since: -2
+    progress:
+      - { status: ready, pickup_by: 7 }
+      - { picked_up: { due: 21 } }
+  - title: The Paper Lighthouse
+    author: Whitcombe, Ada
+    status: ready
+    placed: -40
+    since: -2
+    pickup_by: 5
+    progress: [{}, {}, { status: unclaimed }, { removed: true }] # never collected
+  - title: Fourteen Bridges
+    author: Mbeki, Thandi
+    status: suspended
+    placed: -12
+    progress: # back in line after a pause, and all the way to the shelf
+      - { status: waiting, position: 4, of: 6 }
+      - { position: 3 }
+      - { position: 2 }
+      - { position: 1 }
+      - { status: copy_found }
+      - { status: in_transit }
+      - { status: ready, pickup_by: 7 }
+      - { picked_up: { due: 21 } }
+  - title: Salt and Saffron
+    author: Haddad, Rana
+    status: cancelled
+    placed: -15
+    since: -3
+    progress: [{}, { removed: true }] # drops off the list
+  - title: The Borrowed Hour # placed mid-story
+    author: Kowalski, Mara
+    starts: 1
+    status: waiting
+    position: 6
+    of: 6
+    progress:
+      - { position: 5 }
+      - { position: 4, of: 8 }
+      - { position: 3 }
+      - { position: 2 }
+      - { position: 1 }
+      - { status: copy_found }
+      - { status: in_transit }
+      - { status: ready, pickup_by: 7 }
+      - { picked_up: { due: 21 } }
+  - title: Lanterns of the North
+    author: Eriksen, Sol
+    starts: 2
+    status: waiting
+    position: 1
+    of: 1
+    progress:
+      - { status: copy_found }
+      - { status: in_transit }
+      - { status: ready, pickup_by: 7 }
+      - { picked_up: { due: 21 } }
+  - title: A Map of Small Rivers
+    author: Oyelaran, Femi
+    starts: 3
+    status: waiting
+    position: 9
+    of: 9
+    progress: # waits too long and expires
+      - { position: 8 }
+      - { position: 8, of: 11 }
+      - { status: expired }
+      - { removed: true }
+  - title: Quiet Engines
+    author: Laine, Otto
+    starts: 4
+    status: waiting
+    position: 1
+    of: 1
+    progress: [{ status: not_supplied }, { removed: true }] # no copy could be found

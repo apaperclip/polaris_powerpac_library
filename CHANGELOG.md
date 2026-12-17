@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0-beta.2...v0.2.0) (2026-12-17)
+
+
+### Documentation
+
+* describe the tracking package and library 0.11.0 in the developer docs ([#19](https://github.com/apaperclip/polaris_powerpac_library/issues/19)) ([510cf32](https://github.com/apaperclip/polaris_powerpac_library/commit/510cf32aa3f6c18d8e3d2adaf51a6059c0e91189))
+
 ## [0.2.0-beta.2](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0-beta.1...v0.2.0-beta.2) (2026-12-15)
 
 

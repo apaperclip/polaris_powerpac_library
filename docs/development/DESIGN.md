@@ -8,6 +8,13 @@
 > **Decisions of 2026-12-12** (integration session) are folded in below; the three that are hard to reverse
 > also have decision records in [`decisions/`](decisions/README.md). Where this guide's file layout and the
 > blueprint's differ, the blueprint's package layout in [`ARCHITECTURE.md`](ARCHITECTURE.md) wins (§7.1).
+>
+> **Since 2026-12-14 the tracking lives in this repository.** The tracker, projection, metrics and `run_check`
+> (§6.3–6.8) moved from the library into `custom_components/polaris_powerpac/tracking/` with the same API and the same
+> stored format ([decision record](decisions/20261213-tracking-package.md)); import them from
+> `custom_components.polaris_powerpac.tracking`. The library is a client only from 0.11.0 (§6.1, §6.2, §6.9 and its
+> models). The stored history sits behind `PolarisPowerpacStore` (`coordinator/store.py`), still version 1.1. Where
+> older text below says the library tracks, estimates or counts, read `tracking/`.
 
 > **For the agent building the integration.** This document is the hand-off from
 > the session that built the `aiopolaris-powerpac` Python library. It records every
@@ -21,11 +28,11 @@
 
 - Build a custom integration `custom_components/polaris_powerpac/` (domain
   **`polaris_powerpac`**, display name **"Polaris PowerPAC Library"**).
-- All scraping, parsing, lifecycle tracking, estimates and metrics already live in
-  the library `aiopolaris_powerpac` (PyPI `aiopolaris-powerpac`; repo: `/workspace/aiopolaris-powerpac`, v0.10.0,
-  290 passing tests, 100% branch coverage, mypy strict). **The integration must not
-  scrape or parse HTML itself.**
-- One coordinator update = `await run_check(client, tracker, today, scope=…)`, then
+- Scraping and parsing live in the library `aiopolaris_powerpac` (PyPI `aiopolaris-powerpac` 0.11.0, repo
+  [apaperclip/aiopolaris_powerpac](https://github.com/apaperclip/aiopolaris_powerpac), 100% branch coverage, mypy
+  strict). Lifecycle tracking, estimates and metrics live in this integration's `tracking/` package (100% branch
+  coverage). **The integration must not scrape or parse HTML itself.**
+- One coordinator update = `await run_check(client, tracker, today, scope=…)` from `tracking/`, then
   `store.async_save(tracker.to_dict())`, then fire events. That's it.
 - **Schedule (decided):** checks at **8:00, 12:00 and 16:00** local time. The first
   successful check of the day is a **full** check; the others are **requests-only**
@@ -33,7 +40,7 @@
 - **Organise by "Checked out" and "Requested"** using **two read-only To-do list
   entities** (agreed with the user): one item per book, the item's due date is the
   book's key date (due date / pick-up-by / estimated ready), the description holds
-  status and other dates. Library: `tracker.checked_out()`, `tracker.requested()`,
+  status and other dates. Tracking: `tracker.checked_out()`, `tracker.requested()`,
   `journey.key_date`, `journey.description()`, `journey.as_row()`. See §7.5.
 - Plus a few summary sensors + a calendar + **one status sensor per book** (decided).
   The user explicitly does **not** want "tens of entities per book".
@@ -49,19 +56,16 @@
 
 ## 1. Project status and where things are
 
-| Item                                | Location / state                                                                                                                                                                                                                                                                          |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Library source                      | `/workspace/aiopolaris-powerpac/src/aiopolaris_powerpac/`                                                                                                                                                                                                                                 |
-| Library tests                       | `/workspace/aiopolaris-powerpac/tests/` (`uv run pytest -q`)                                                                                                                                                                                                                              |
-| Library version                     | `0.10.0` (`pyproject.toml`)                                                                                                                                                                                                                                                               |
-| PyPI                                | **Published:** `aiopolaris-powerpac` 0.10.0 (from tag `v0.10.0`). The integration pins it (§11).                                                                                                                                                                                          |
-| Integration                         | This repository. All planned features are built (branch `feat/library-integration`, 2026-12-12): coordinator, config flow, sensors, To-do lists, calendars A and B, actions, diagnostics, Repairs, logbook, the blocked-checkouts warning. Real-account testing by the user is under way. |
-| User run instructions               | `/workspace/aiopolaris-powerpac/RUN_LOCALLY.md` (throwaway Docker container)                                                                                                                                                                                                              |
-| Library README                      | `/workspace/aiopolaris-powerpac/README.md`                                                                                                                                                                                                                                                |
-| Real (scrubbed) dumps from the user | `/workspace/aiopolaris-powerpac/fixtures/` — git-ignored, contains the user's reading list. **Do not copy into any repo.** Anonymised versions are in `tests/fixtures/`.                                                                                                                  |
-
-Tooling in the agent container: Python 3.13, `uv`, `git`, `rg`, Node. No `curl`
-(use Python `urllib`). Docker image defined in `/workspace/dockerfile`.
+| Item                                | Location / state                                                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library source                      | [apaperclip/aiopolaris_powerpac](https://github.com/apaperclip/aiopolaris_powerpac); in the dev container at `/workspaces/aiopolaris_powerpac` ([`LIBRARY_WORKSPACE.md`](LIBRARY_WORKSPACE.md))   |
+| Library tests                       | `script/library check` in the dev container, or `uv run pytest --cov` in the library                                                                                                              |
+| Library version                     | `0.11.0`, a client only; published on PyPI from tag `v0.11.0` and pinned here (§11)                                                                                                               |
+| Tracking                            | `custom_components/polaris_powerpac/tracking/`, tests in `tests/tracking/`; the stored-data compatibility test is `tests/test_storage_compat.py`                                                  |
+| Integration                         | This repository. All planned features are built; released as `0.2.0-beta.2` (pre-release)                                                                                                         |
+| Trying it without a card            | `script/demo-catalog`, a fake catalog of made-up books for the development instance                                                                                                               |
+| User run instructions               | the library's `RUN_LOCALLY.md` (CLI with a real card in a throwaway container)                                                                                                                    |
+| Real (scrubbed) dumps from the user | the library's git-ignored `fixtures/`; contains the user's reading list. **Do not copy into any repo.** Anonymised versions are in `tests/fixtures/` there and in `tests/tracking/fixtures/` here |
 
 ---
 
@@ -238,10 +242,11 @@ No row positions or session values ⇒ safe identities across checks.
 
 ---
 
-## 6. Library API reference (v0.10.0)
+## 6. Library and tracking API reference
 
-Import everything from `aiopolaris_powerpac`. Python ≥ 3.12. Dependencies:
-`aiohttp>=3.9`, `beautifulsoup4>=4.12`. Ships `py.typed`; mypy clean.
+§6.1, §6.2 and §6.9 are the library: import them from `aiopolaris_powerpac` (0.11.0; Python ≥ 3.12; dependencies
+`aiohttp>=3.9`, `beautifulsoup4>=4.12`; ships `py.typed`; mypy strict). §6.3–6.8 are this integration's
+`tracking/` package: import them from `custom_components.polaris_powerpac.tracking`; it never imports Home Assistant.
 
 ### 6.1 Client
 
@@ -373,7 +378,7 @@ overdue, returned, cancelled, expired, unclaimed, not_supplied, removed`.
 A request the catalog still lists after it ended (cancelled requests stay ~14 days)
 has the ended state (e.g. `cancelled`) while `is_open` is still True; it leaves the
 `requested()` view when the catalog stops listing it.
-`WAITING_STATES` (importable from `aiopolaris_powerpac.tracker`) =
+`WAITING_STATES` (importable from `custom_components.polaris_powerpac.tracking`) =
 `{waiting, copy_found, in_transit, suspended}`.
 
 ### 6.6 Projection (estimated ready date)
@@ -459,7 +464,7 @@ The blueprint's example platforms (binary_sensor, button, fan, number, select, s
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "<repo url>/issues",
-  "requirements": ["aiopolaris-powerpac==0.10.0"],
+  "requirements": ["aiopolaris-powerpac==0.11.0"],
   "version": "0.1.0"
 }
 ```
@@ -580,7 +585,7 @@ async def _async_update_data(self):
     except PolarisError as err:
         self._record_failure(err)              # last-success sensor, Repairs after a day
         return self._build_data(today, None)  # keep serving the stored history (decided)
-    self.store.async_delay_save(self.tracker.to_dict, 10)   # or await async_save
+    await self.store.async_save(self._stored())   # right after the check (decided: a delayed save lost in a crash would re-fire events)
     for ev in result.events:
         self.hass.bus.async_fire(f"{DOMAIN}_{ev.type}", {
             "config_entry_id": self.config_entry.entry_id,
@@ -595,8 +600,9 @@ def _build_data(self, today, result):
                        metrics=summary(self.tracker, today), result=result)
 ```
 
-- Store: `Store(hass, 1, f"{DOMAIN}.{entry_id}")`; the tracker's own
-  `to_dict()["version"]` is 1 too. Add a migration hook if formats change.
+- Store: `PolarisPowerpacStore(hass, 1, f"{DOMAIN}.{entry_id}", minor_version=1)` (`coordinator/store.py`); the
+  tracker's own `to_dict()["version"]` is 1 too. A format change raises the version and adds a step to its
+  `_async_migrate_func`, behind `tests/test_storage_compat.py`.
 - First refresh failing with auth → `ConfigEntryAuthFailed` triggers re-auth.
   A connection or parse failure serves the stored tracker when there is one; only a
   first setup with nothing stored raises `ConfigEntryNotReady`.
@@ -921,9 +927,9 @@ mocking `PolarisClient` / `run_check`.
 ### 9.1 Integration tests
 
 - Mock `PolarisClient` (or patch `run_check`) — don't hit the network in tests.
-  Reuse the library's anonymised fixtures (`/workspace/aiopolaris-powerpac/tests/fixtures/`)
+  Reuse the anonymised pages and fake catalog in `tests/tracking/` (`fake_catalog.py`, `fixtures/`)
   or build `Account`/`Checkout`/`Hold`/`TitleInfo` objects directly
-  (see `tests/test_check.py` `StubClient`, `tests/test_tracker.py`).
+  (see `tests/tracking/test_check.py` `StubClient`, `tests/tracking/test_tracker.py`).
 - Config flow tests: success, invalid_url, not_catalog, cannot_connect,
   invalid_auth (no retry), missing ctx, duplicate unique_id, reauth; title
   prefill from the HA user (and fallback with no user); second catalog asks for
@@ -985,9 +991,9 @@ estimated_ready, method, position)` once a day for waiting requests (small;
 
 ---
 
-## 11. Before the integration can install the library
+## 11. Releasing a new library version
 
-Done for 0.10.0. For later versions:
+Done for 0.10.0 and 0.11.0. For later versions:
 
 1. Publish `aiopolaris-powerpac` to PyPI: bump `version` in `pyproject.toml` first (the
    publish workflow refuses a tag that doesn't match), then a GitHub release `v<version>` triggers
@@ -996,9 +1002,9 @@ Done for 0.10.0. For later versions:
    `aiopolaris-powerpac`, import `aiopolaris_powerpac`.
 2. Pin `requirements: ["aiopolaris-powerpac==<version>"]` in `manifest.json` **and**
    `requirements.txt` (kept in sync; `blueprint-tooling`).
-3. For local development before publishing: install the wheel into the HA dev
-   environment (`pip install /workspace/aiopolaris-powerpac/dist/*.whl`) or a git URL
-   requirement temporarily (not acceptable long-term).
+3. Before publishing, try it in the dev container: the library working copy is installed editable into Home
+   Assistant's environment ([`LIBRARY_WORKSPACE.md`](LIBRARY_WORKSPACE.md)), so the integration runs it as is. CI
+   keeps testing the pinned release.
 
 ---
 

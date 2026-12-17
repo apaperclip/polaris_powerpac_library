@@ -6,48 +6,42 @@ This document describes the technical architecture of the Polaris PowerPAC Libra
 
 ```text
 custom_components/polaris_powerpac/
-├── __init__.py              # Integration setup and unload
+├── __init__.py              # Setup and unload: one client session and one stored history per library card
 ├── config_flow.py           # Config flow entry point
-├── const.py                 # Constants and configuration keys
-├── coordinator/             # Data update coordinator package
-│   ├── __init__.py          # Exports PolarisPowerpacDataUpdateCoordinator
-│   └── base.py              # Main coordinator class
-├── data.py                  # Data classes and type definitions
-├── diagnostics.py           # Diagnostic data for troubleshooting
-├── entity/                  # Base entity package
-│   ├── __init__.py          # Exports PolarisPowerpacEntity
-│   └── base.py              # Base entity class implementation
-├── icons.json               # Entity and service action icons
-├── manifest.json            # Integration metadata
-├── repairs.py               # Repair flows for fixing issues
-├── services.yaml            # Service action definitions (legacy filename)
-├── api/                     # External API communication
-│   ├── __init__.py
-│   └── client.py            # API client implementation
-├── config_flow_handler/     # Config flow implementation
-│   ├── __init__.py          # Package exports
-│   ├── config_flow.py       # Main config flow (user, reauth, reconfigure)
-│   ├── options_flow.py      # Options flow
-│   ├── schemas/             # probatio schemas
-│   │   ├── __init__.py      # Schema exports
-│   │   ├── config.py        # Config flow schemas
-│   │   └── options.py       # Options flow schemas
-│   └── validators/          # Input validation
-│       ├── __init__.py      # Validator exports
-│       └── credentials.py   # Credential validation
-├── service_actions/         # Service action implementations
-│   ├── __init__.py          # Registration in async_setup()
-│   └── refresh_data.py      # The refresh_data handler
-├── translations/            # Localization files
-│   └── en.json              # English translations
-└── <platform>/              # Platform-specific implementations
-    ├── __init__.py          # Platform setup and PARALLEL_UPDATES
-    └── <entity>.py          # Entity descriptions and entity class
+├── const.py                 # Constants, check hours, storage version
+├── data.py                  # The config entry's runtime data
+├── diagnostics.py           # Diagnostics download (card, PIN, URL, title redacted)
+├── logbook.py               # Logbook text for the integration's events
+├── repairs.py               # Repair issues
+├── icons.json, manifest.json, services.yaml
+├── coordinator/
+│   ├── base.py              # Fixed-time checks, saving, events on the bus, repair issues
+│   ├── data.py              # LibraryData: what every entity reads
+│   └── store.py             # PolarisPowerpacStore: the stored history and its migrations
+├── tracking/                # The card's history; never imports homeassistant
+│   ├── tracker.py           # Tracker, Journey, events, to_dict/from_dict (the stored format)
+│   ├── projection.py        # Estimated ready dates
+│   ├── metrics.py           # summary(): counts, averages, next dates
+│   └── check.py             # run_check(): which catalog pages one check reads
+├── config_flow_handler/     # Setup, reauth, reconfigure, options
+│   ├── config_flow.py, options_flow.py
+│   ├── schemas/             # config.py, options.py
+│   └── validators/          # credentials.py (one login), sanitizers.py (status label meanings)
+├── entity/base.py           # PolarisPowerpacEntity
+├── entity_utils/registry.py # Keeps the count sensors' entity_id lists in step with the book sensors
+├── utils/                   # blocking.py (checkouts blocked), titles.py (To-do and calendar titles)
+├── sensor/                  # summary.py, book_status.py, last_check.py, checkouts_blocked.py, entity.py
+├── binary_sensor/           # checkouts_blocked.py
+├── calendar/                # books.py: the Books and Book stages calendars
+├── todo/                    # books.py: the Checked out and Requested lists
+├── service_actions/         # refresh_data.py (Check library now), get_copy_status.py
+└── translations/en.json
 ```
 
-`entity_utils/` and `utils/` are part of the permitted package set in
-[`AGENTS.md`](../../AGENTS.md) but do not exist until something needs them — an entity helper
-used by three or more entity classes, or an integration-wide utility.
+The catalog is read and parsed only by the [aiopolaris-powerpac](https://github.com/apaperclip/aiopolaris_powerpac)
+library, so there is no `api/` package: the coordinator calls `tracking.run_check()`, which uses the library's
+client. Why the tracking lives here rather than in the library:
+[`decisions/20261213-tracking-package.md`](decisions/20261213-tracking-package.md).
 
 ## Core Components
 
@@ -55,38 +49,35 @@ used by three or more entity classes, or an integration-wide utility.
 
 **Directory:** `coordinator/`
 
-The coordinator fetches the device state once per interval and hands the same payload to every
-entity, so no entity ever calls the API itself.
+The coordinator — the one place that reads the catalog, so every entity shows the same data — checks at fixed times
+rather than on an interval: 08:00 a full check, 12:00 and 16:00 the requests page only (skipped while nothing is
+requested), and rebuilds its data just after midnight without asking the catalog. "Check library now" runs the same
+rule on demand.
 
 **Core functionality:**
 
-- A fixed one-hour update interval (`UPDATE_INTERVAL`), chosen by the developer rather than the user
-- Translation of API client exceptions into `ConfigEntryAuthFailed` and `UpdateFailed`
-- Raising and clearing the repair issue for the deprecated API version
+- One check is `tracking.run_check()` through the library's client; the coordinator logs out after every check
+- The history is loaded from `PolarisPowerpacStore` before the first refresh and saved right after each check
+- Each tracking event is fired on the bus as `polaris_powerpac_<event>`
+- `PolarisAuthError` becomes `ConfigEntryAuthFailed` (reauth); any other `PolarisError` keeps serving the stored
+  history, recorded for the "Last successful check" sensor and the repair issues (catalog changed, checks failing)
 
-**Key class:** `PolarisPowerpacDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
+**Key classes:** `PolarisPowerpacDataUpdateCoordinator`, `LibraryData`, `PolarisPowerpacStore` (exported from
+`coordinator/__init__.py`). The rules: `.agents/instructions/polaris_powerpac.coordinator.instructions.md`.
 
-Retries and backoff are **not** implemented here. Home Assistant already retries `UpdateFailed`
-with exponential backoff, and failures are logged by Home Assistant, not by the coordinator.
+### Tracking
 
-**Design rationale:**
+**Directory:** `tracking/`
 
-The coordinator is a package rather than a single file so that transform helpers, a cache or a
-push listener can be added as separate modules once they are needed — each staying under the
-200–400 line guideline and testable on its own.
+Turns what each check read into each book's journey — request, copy found, ready, loan, renewals, return — with
+estimated ready dates, metrics and events. Plain Python with no Home Assistant imports, tested in `tests/tracking/`;
+`Tracker.to_dict()` is the stored format, pinned by `tests/test_storage_compat.py`.
 
-### API Client
+### The library
 
-**Directory:** `api/`
-
-Handles all communication with external APIs or devices. Implements:
-
-- Async HTTP requests using `aiohttp`
-- Connection management and timeouts
-- Authentication handling
-- Error translation to custom exceptions
-
-**Key class:** `PolarisPowerpacApiClient`
+The catalog has no API: [aiopolaris-powerpac](https://github.com/apaperclip/aiopolaris_powerpac) logs in, reads and
+parses the PowerPAC pages and returns models (`Account`, `Checkout`, `Hold`, `TitleInfo`, …). The integration never
+parses HTML; a page the library cannot read is a library release first.
 
 ### Config Flow
 
@@ -105,9 +96,9 @@ is organized modularly to support complex flows without becoming monolithic.
 **Supported flows:**
 
 - Initial user setup with validation
-- Options flow for the filter replacement threshold
-- Reauthentication flow for expired credentials
-- Reconfiguration of the stored credentials
+- Options flow: status label meanings, due-soon days, overdue days before checkouts are blocked
+- Reauthentication flow for a changed PIN
+- Reconfiguration of the catalog address
 
 A subentry flow goes in `config_flow_handler/subentry_flow.py` when the integration grows to
 need one; see `haci-config-flow`.
@@ -217,23 +208,24 @@ To add new functionality:
 
 ### Modifying Data Structure
 
-1. Update coordinator data type in `coordinator.py`
-2. Adjust API client response parsing in `api/client.py`
-3. Update entity property implementations to match new structure
+1. Change what `tracking/` produces, or `LibraryData` in `coordinator/data.py`
+2. Update the entities that read it
+3. A change to `Tracker.to_dict()` changes the stored format: raise `STORAGE_VERSION` or `STORAGE_MINOR_VERSION` and
+   add a step to `PolarisPowerpacStore._async_migrate_func`
 
 ## Testing Strategy
 
-- **Unit tests:** Test individual functions and classes in isolation
-- **Integration tests:** Test coordinator with mocked API
-- **Fixtures:** Shared test fixtures in `tests/conftest.py`
-
-Tests mirror the source structure under `tests/`.
+- **Tracking tests:** `tests/tracking/`, plain pytest, including end-to-end checks against a fake catalog on localhost
+- **Integration tests:** setup, coordinator, entities and actions with the check patched (`tests/conftest.py`'s
+  `FakeCatalog`)
+- **Stored data:** `tests/test_storage_compat.py` loads a history written by 0.10.0 and saves it back unchanged
+- **By hand:** `script/demo-catalog` serves made-up books to the development instance
 
 ## Dependencies
 
 Core dependencies (see `manifest.json`):
 
-- `aiohttp` - Async HTTP client
-- Home Assistant 2025.7.0+ - Platform requirements
+- `aiopolaris-powerpac` — reads the catalog (pinned in `manifest.json` and `requirements.txt`)
+- Home Assistant 2026.12.0+ (`hacs.json`)
 
 Development dependencies (see `requirements_dev.txt`, `requirements_test.txt`).

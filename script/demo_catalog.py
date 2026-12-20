@@ -75,6 +75,37 @@ def _fixed(step: dict[str, Any], today: date) -> dict[str, Any]:
     return out
 
 
+def _apply(book: dict[str, Any], step: dict[str, Any], today: date) -> dict[str, Any]:
+    """Apply one progress step to a book, its dates fixed to today; a status change also dates the change."""
+    step = dict(step)
+    if "status" in step and "since" not in step:
+        step["since"] = 0
+    if isinstance(step.get("picked_up"), dict):
+        step["picked_up"] = _fixed({"checked_out": 0, **step["picked_up"]}, today)
+    book["fields"].update(_fixed(step, today))
+    book["done"] += 1
+    return step
+
+
+def _arrival(entry: dict[str, Any], arrival_key: str, today: date, loop_round: int = 0) -> dict[str, Any]:
+    """
+    Return a book's progress as it arrives today: a request placed, a book checked out, its dates from today.
+
+    A book arriving mid-story keeps the dates the scenario gives it; one starting its story again arrives today.
+    """
+    dates = {arrival_key: 0, **{k: entry[k] for k in DATE_KEYS if k in entry}}
+    if loop_round:
+        dates[arrival_key] = 0
+    return {"done": 0, "fields": {**_fixed(dates, today), "round": loop_round}}
+
+
+def _entries(data: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Return every book of the scenario with the date that marks its arrival: checked out, or placed."""
+    return [("checked_out", e) for e in data.get("checked_out") or []] + [
+        ("placed", e) for e in data.get("requests") or []
+    ]
+
+
 def _us(day: date | None) -> str:
     return f"{day.month}/{day.day}/{day.year}" if day else ""
 
@@ -94,11 +125,16 @@ class Book:
     hold_id: str = field(init=False)
 
     def __post_init__(self) -> None:
-        """Derive stable identifiers from the title, so a book keeps them across edits."""
+        """
+        Derive stable identifiers from the title, so a book keeps them across edits.
+
+        Each round of a looping story is a new copy and a new request of the same title.
+        """
         bib = _number(self.title, 100_000)
+        loop_round = int(self.entry.get("round", 0))
         self.bib_id = str(bib)
-        self.item_id = str(bib * 10 + 1)
-        self.hold_id = str(bib * 10 + 2)
+        self.item_id = str(bib * 10 + 1 + loop_round * 10_000_000)
+        self.hold_id = str(bib * 10 + 2 + loop_round * 10_000_000)
 
     @property
     def title(self) -> str:
@@ -148,12 +184,24 @@ class Scenario:
             return state
         return {"checks": 0, "books": {}}
 
+    def _book(self, state: dict[str, Any], entry: dict[str, Any], today: date) -> tuple[dict[str, Any], bool]:
+        """Return a book's progress, creating it on first sight; `offset: N` starts it N steps into its story."""
+        title = str(entry["title"])
+        if title in state["books"]:
+            return state["books"][title], False
+        book: dict[str, Any] = {"done": 0, "fields": {}}
+        for step in (entry.get("progress") or [])[: int(entry.get("offset", 0))]:
+            _apply(book, step, today)
+        state["books"][title] = book
+        return book, True
+
     def advance(self, today: date) -> list[str]:
         """
         Move every book with steps left on by one step, as one check of the catalog.
 
         A book with `starts: N` stays hidden until N checks have passed, and appears with its dates fixed to that
-        day: a request placed then, a book checked out then.
+        day: a request placed then, a book checked out then. With `loop: true`, a book whose steps have run out
+        starts its story again the same way.
 
         Returns:
             What changed, one line per book, for the log.
@@ -162,38 +210,39 @@ class Scenario:
         data, state = self.load(), self._state()
         before = int(state.get("checks", 0))
         state["checks"] = before + 1
+        loop = bool(data.get("loop"))
         changes = []
-        kinds = [("checked_out", e) for e in data.get("checked_out") or []]
-        kinds += [("placed", e) for e in data.get("requests") or []]
-        for arrival_key, entry in kinds:
+        for arrival_key, entry in _entries(data):
             title = str(entry["title"])
-            book = state["books"].setdefault(title, {"done": 0, "fields": {}})
+            book, _ = self._book(state, entry, today)
             starts = int(entry.get("starts", 0))
             if before < starts:
                 if before + 1 == starts:
-                    dates = {arrival_key: 0, **{k: entry[k] for k in DATE_KEYS if k in entry}}
-                    book["fields"].update(_fixed(dates, today))
+                    state["books"][title] = _arrival(entry, arrival_key, today)
                     changes.append(f"{title}: appears")
                 continue
             steps = entry.get("progress") or []
             if book["done"] >= len(steps):
+                if loop and steps:
+                    state["books"][title] = _arrival(entry, arrival_key, today, book["fields"].get("round", 0) + 1)
+                    changes.append(f"{title}: starts again")
                 continue
-            step = dict(steps[book["done"]])
-            book["done"] += 1
-            if "status" in step and "since" not in step:
-                step["since"] = 0
-            if isinstance(step.get("picked_up"), dict):
-                step["picked_up"] = _fixed({"checked_out": 0, **step["picked_up"]}, today)
-            book["fields"].update(_fixed(step, today))
+            step = _apply(book, steps[book["done"]], today)
             if what := ", ".join(f"{k} {v}" for k, v in step.items() if k != "since"):
                 changes.append(f"{title}: {what}")
+        self._save(state)
+        return changes
+
+    def _save(self, state: dict[str, Any]) -> None:
         assert self.state_path is not None
         self.state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        return changes
 
     def books(self, today: date) -> tuple[list[Book], list[Book], list[str]]:
         """Return the checked-out books, the requests and the branch names, as far as they have progressed."""
         data, full_state = self.load(), self._state()
+        created = [self._book(full_state, entry, today)[1] for _, entry in _entries(data)]
+        if any(created):
+            self._save(full_state)
         state, checks = full_state["books"], int(full_state.get("checks", 0))
         branches = [str(b) for b in data.get("branches") or ["Example Branch", "Sample Branch"]]
         loans: list[Book] = []
@@ -207,7 +256,15 @@ class Scenario:
             if checks < int(entry.get("starts", 0)):
                 continue
             if isinstance(picked_up := fields.get("picked_up"), dict):
-                loans.append(Book({"title": entry["title"], "author": entry.get("author"), **picked_up}, today))
+                if fields.get("returned"):
+                    continue
+                loans.append(
+                    Book(
+                        {"title": entry["title"], "author": entry.get("author"), "round": fields.get("round", 0)}
+                        | picked_up,
+                        today,
+                    )
+                )
             elif not fields.get("removed"):
                 requests.append(Book(fields, today))
         return loans, requests, branches
@@ -244,7 +301,7 @@ def _items_out(loans: list[Book], branches: list[str], origin: str) -> str:
         left = int(book.entry.get("renewals_left", 2))
         checkbox = '<span><input type="checkbox"/></span>' if left > 0 else ""
         rows.append(f"""<tr><td>{checkbox}</td>
-<td><img alt="{escape(book.title)}" src="cover.gif?isbn={book.isbn}"/></td>
+<td><img alt="{escape(book.title)}" src="{origin}/covers/jacket.svg?isbn={book.isbn}"/></td>
 <td><span><a href="title.aspx?cn={book.bib_id}">{escape(book.title)}</a></span></td>
 <td>Due date <span>{_us(book.day("due"))}</span></td>
 <td>Renewals available <span>{left}</span></td>
@@ -280,7 +337,7 @@ def _requests(requests: list[Book], branches: list[str], origin: str) -> str:
         line = book.entry.get("of") or position
         where = f"{position} of {line}" if position else ""
         rows.append(f"""<tr><td><span><input type="checkbox"/></span> Requests checkbox</td>
-<td><img alt="{escape(book.title)}" src="cover.gif?isbn={book.isbn}"/></td>
+<td><img alt="{escape(book.title)}" src="{origin}/covers/jacket.svg?isbn={book.isbn}"/></td>
 <td><span><a href="title.aspx?cn={book.bib_id}">{escape(book.title)}</a><br/><span>by {escape(book.author)}</span></span></td>
 <td>{_status_cell(book)}</td>
 <td>Position <span>{where}</span></td>
@@ -368,6 +425,37 @@ def _search_results(titles: list[tuple[Book, dict[str, int]]], origin: str) -> s
 <div><span class="nsm-brief-label">Available copies: </span><span>{available} (of {total})</span></div>
 <div><span class="nsm-brief-label">Current requests: </span><span>{requests}</span></div></div>""")
     return "".join(blocks)
+
+
+_COVER_COLOURS = ("#2f4858", "#33658a", "#86bbd8", "#758e4f", "#f6ae2d", "#f26419", "#9b2335", "#5b4b8a", "#2a7f62")
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    lines: list[str] = []
+    for word in text.split():
+        if lines and len(lines[-1]) + 1 + len(word) <= width:
+            lines[-1] += f" {word}"
+        else:
+            lines.append(word)
+    return lines[:5]
+
+
+def _cover_svg(book: Book | None) -> str:
+    """Draw a plain cover: a coloured board with the title and the author's surname."""
+    title = book.title if book else "Demo book"
+    surname = book.author.split(",")[0] if book else ""
+    colour = _COVER_COLOURS[int(hashlib.sha256(title.encode()).hexdigest(), 16) % len(_COVER_COLOURS)]
+    lines = "".join(
+        f'<tspan x="100" dy="{0 if i == 0 else 26}">{escape(line)}</tspan>' for i, line in enumerate(_wrap(title, 12))
+    )
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300">'
+        f'<rect width="200" height="300" fill="{colour}"/><rect x="0" y="0" width="12" height="300" fill="#000" '
+        'opacity="0.18"/><rect x="24" y="24" width="152" height="252" fill="none" stroke="#fff" stroke-opacity="0.6"/>'
+        '<text y="110" font-family="Georgia, serif" font-size="22" fill="#fff" text-anchor="middle">'
+        f'{lines}</text><text x="100" y="252" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff" '
+        f'text-anchor="middle" letter-spacing="2">{escape(surname.upper())}</text></svg>'
+    )
 
 
 def _availability(copies: dict[str, int], branches: list[str]) -> str:
@@ -513,6 +601,13 @@ def build_app(scenario: Scenario) -> web.Application:  # noqa: C901 - one router
         _, copies, branches = _title(request, "bibid")
         return web.Response(text=_availability(copies, branches), content_type="text/html")
 
+    async def cover(request: web.Request) -> web.Response:
+        loans, requests, _ = scenario.books(today())
+        book = next((b for b in [*loans, *requests] if b.isbn == request.query.get("isbn")), None)
+        return web.Response(
+            text=_cover_svg(book), content_type="image/svg+xml", headers={"Cache-Control": "max-age=3600"}
+        )
+
     app = web.Application(middlewares=[log_requests])
     app.router.add_get("/", home)
     app.router.add_get("/polaris/default.aspx", catalog_home)
@@ -527,6 +622,7 @@ def build_app(scenario: Scenario) -> web.Application:  # noqa: C901 - one router
     app.router.add_get("/polaris/search/components/ajaxResults.aspx", results)
     app.router.add_get("/polaris/search/title.aspx", title)
     app.router.add_get("/polaris/search/components/ajaxavailability.aspx", availability)
+    app.router.add_get("/covers/jacket.svg", cover)
     return app
 
 

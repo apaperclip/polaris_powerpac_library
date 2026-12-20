@@ -41,9 +41,10 @@ Every book can have a `progress:` list. Each step applies after the next check: 
 of every check, and the demo moves the story on then. The first check shows the scenario as written, the next one
 the first step, and so on. The setup screen's card check does not count.
 
-The default scenario has 16 books and runs for about 11 checks. Between them most books change: requests climb the
-line, a copy is found, ships and becomes ready, books are picked up, renewed and returned (one late), one is never
-collected, one expires, one cannot be supplied, and new requests and a new checkout arrive along the way.
+The default scenario loops (`loop: true`), so every phase always has a book in it, however many checks have run:
+eight requests share one journey at staggered points — two waiting in line, one copy found, one on its way, one
+ready, two just picked up and one returned — and around them a book overdue, one due tomorrow, one paused, one renewed
+and then returned and borrowed again, one never collected, and ended requests (cancelled, expired) that come and go.
 
 To move it on, run a check: **Developer tools → Actions → Polaris PowerPAC Library: Check library now**, or wait for
 the scheduled ones. What has happened is kept in `.local/demo-catalog.state.json`, so stopping and starting the demo
@@ -90,6 +91,13 @@ requests:
   (the request becomes a loan, linked to it), `returned: true` (the loan leaves Items Out), `removed: true` (the
   request leaves the list) and `{}` (nothing at that check).
 - **`starts: N`** keeps a book hidden until N checks have passed, then it appears with its dates fixed to that day.
+- **`offset: N`** starts a book N steps into its `progress:`, so books sharing the same steps (a YAML anchor,
+  `progress: *journey`) can stand at different points of it.
+- **`loop: true`** (at the top of the file) starts a book's story again once its steps have run out: a loan is borrowed
+  again and a request placed again, dated that day, each time as a new copy or request of the same title. A
+  picked-up request can be returned too (`{ returned: true }` after its `picked_up` step), which closes its circle.
+- **A date that never changes** stays relative to today: a loan written with `due: -3` and no `progress:` is three days
+  overdue every day, which is how the default scenario keeps an overdue book and one due soon.
 - **Statuses** show with Polaris's standard labels. `label:` shows your own instead, to try the integration's
   **Status label meanings** option — for example `label: Active` on a `copy_found` request, with `Active=copy_found`
   in the options.

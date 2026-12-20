@@ -197,7 +197,9 @@ plus `📖 Checked out`, `⚠️ Overdue` and `✅ Returned`) and carries its de
 catalog record number, checked out on and at, due date, renewals left and whether it can be renewed, requested on,
 position in line and people in line, pickup location, estimated ready date with earliest and latest, copies on the
 shelf and checked out (while waiting in line), ready since, pick up by, returned on, and — with the blocking option on
-— the day it blocks checkouts. It is removed the day after the book is returned or the request ended.
+— the day it blocks checkouts. When the catalog's lists show a cover, the sensor shows it as its picture: Home
+Assistant fetches it and serves it itself, so your browser never contacts the cover service. It is removed the day
+after the book is returned or the request ended.
 
 ### Binary sensor
 

@@ -150,6 +150,7 @@ class Loan:
     details_url: str | None = None
     author: str | None = None
     isbn: str | None = None
+    cover_url: str | None = None  # the catalog's cover image; stored only when known
     format: str | None = None
     call_number: str | None = None
     owning_library: str | None = None
@@ -195,6 +196,7 @@ class Request:
     details_url: str | None = None
     author: str | None = None
     isbn: str | None = None
+    cover_url: str | None = None  # the catalog's cover image; stored only when known
     format: str | None = None
     pickup_location: str | None = None
     placed_date: date | None = None  # "Date Placed" (catalog)
@@ -272,6 +274,14 @@ _DATE_FIELDS = {
     "first_position_on",
     "last_position_change_on",
 }
+
+
+def _record(rec: Loan | Request) -> dict[str, Any]:
+    """Return one stored record; fields added after format 1.1 are written only when they hold a value."""
+    data: dict[str, Any] = _jsonable(asdict(rec))
+    if data.get("cover_url") is None:
+        data.pop("cover_url", None)
+    return data
 
 
 def _load(cls: type[Any], data: dict[str, Any]) -> Any:
@@ -409,6 +419,7 @@ class Journey:
     loan: Loan | None
     projection: Projection | None = None  # estimated ready date (open requests)
     as_of: date | None = None  # the "today" this view was built for
+    cover_url: str | None = None
 
     @property
     def key_date(self) -> date | None:
@@ -649,6 +660,7 @@ def _journey(req: Request | None, loan: Loan | None, today: date, projection: Pr
         title=base.title,
         author=(loan.author if loan and loan.author else req.author if req else None),
         isbn=(loan.isbn if loan and loan.isbn else req.isbn if req else None),
+        cover_url=(loan.cover_url if loan and loan.cover_url else req.cover_url if req else None),
         bib_id=base.bib_id,
         state=state,
         start=start,
@@ -699,8 +711,8 @@ class Tracker:
             "last_update": _jsonable(self.last_update),
             "last_loans_update": _jsonable(self.last_loans_update),
             "seq": self._seq,
-            "loans": {k: _jsonable(asdict(v)) for k, v in self.loans.items()},
-            "requests": {k: _jsonable(asdict(v)) for k, v in self.requests.items()},
+            "loans": {k: _record(v) for k, v in self.loans.items()},
+            "requests": {k: _record(v) for k, v in self.requests.items()},
         }
 
     @classmethod
@@ -981,6 +993,7 @@ class Tracker:
     def _apply_checkout(
         self, loan: Loan, c: Checkout, today: date, *, initial: bool, events: list[Event] | None = None
     ) -> None:
+        loan.cover_url = c.cover_url or loan.cover_url  # the catalog may change its cover provider
         for attr in ("bib_id", "details_url", "call_number", "owning_library", "format", "isbn"):
             v = getattr(c, attr)
             if v and not getattr(loan, attr):
@@ -1238,6 +1251,7 @@ class Tracker:
         req.placed_date = req.placed_date or h.requested_date
         req.expiration_date = h.expires or req.expiration_date
         req.isbn = req.isbn or h.isbn
+        req.cover_url = h.cover_url or req.cover_url
         req.author = req.author or h.author
         req.format = req.format or h.format
 

@@ -340,3 +340,37 @@ def test_suspended_state():
     (j,) = t.journeys(day(0))
     assert j.state is JourneyState.SUSPENDED
     assert j.description().endswith("none while suspended")
+
+
+COVER = "https://secure.syndetics.com/index.aspx?isbn=9780000000001/MC.gif"
+
+
+def test_a_cover_follows_the_book_from_request_to_loan_and_is_stored_only_when_known():
+    t = Tracker()
+    h = hold(HoldStatus.READY, "Held", as_of=day(0))
+    h.cover_url = COVER
+    t.update(Account([], [h]), day(0))
+    assert "cover_url" in t.to_dict()["requests"][next(iter(t.requests))]
+    t = roundtrip(t)
+    (journey,) = t.journeys(day(0))
+    assert journey.cover_url == COVER
+
+    t.update(Account([co(due=day(21))], []), day(1))  # Items Out shows no cover for it
+    t = roundtrip(t)
+    (loan,) = t.loans.values()
+    assert loan.cover_url is None
+    assert "cover_url" not in t.to_dict()["loans"][loan.id]
+    assert t.journeys(day(1))[0].cover_url == COVER  # the request's cover stays with the book
+
+
+def test_a_checkout_takes_the_catalogs_latest_cover_and_keeps_it_when_a_list_shows_none():
+    t = Tracker()
+    c = co()
+    c.cover_url = COVER
+    t.update(Account([c], []), day(0))
+    newer = co()
+    newer.cover_url = COVER.replace("MC", "LC")
+    t.update(Account([newer], []), day(1))
+    t.update(Account([co()], []), day(2))
+    (loan,) = roundtrip(t).loans.values()
+    assert loan.cover_url == newer.cover_url

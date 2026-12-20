@@ -8,6 +8,9 @@
     "@apaperclip"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/apaperclip/polaris_powerpac_library",
   "integration_type": "service",
   "iot_class": "cloud_polling",

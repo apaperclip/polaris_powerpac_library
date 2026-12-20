@@ -30,6 +30,7 @@ class PolarisPowerpacStore(Store[dict[str, Any]]):
 
         """
         if old_major_version == 1:
-            # 1.1 is the only format written so far; a newer minor version keeps its data, as Home Assistant expects.
+            # 1.2 adds an optional cover_url to loans and requests, so 1.1 data loads as it is; a newer minor version
+            # keeps its data, as Home Assistant expects.
             return old_data
         raise NotImplementedError

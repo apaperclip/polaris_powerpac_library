@@ -272,6 +272,9 @@
           "loaning_branch": {
             "name": "Checked out at"
           },
+          "owning_library": {
+            "name": "Owned by"
+          },
           "placed_date": {
             "name": "Requested on"
           },

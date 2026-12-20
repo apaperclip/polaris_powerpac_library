@@ -45,7 +45,10 @@ def build():
             "On shelf for me", "12", "r12", HoldStatus.READY, "Held (as of 12/1/2026)", as_of=day(0), pickup_by=day(7)
         ),
     ]
-    details = {c.details_url: ItemDetails(checkout_date=day(-26), loaning_branch="Branch B") for c in loans}
+    details = {
+        c.details_url: ItemDetails(checkout_date=day(-26), loaning_branch="Branch B", owning_library="Branch C")
+        for c in loans
+    }
     rdetails = {f"req:{h.hold_id}": RequestDetails(placed_date=day(-1)) for h in holds}
     titles = {
         "10": TitleInfo(
@@ -89,6 +92,7 @@ def test_as_row_checked_out():
     assert late["state"] == "overdue" and late["due_date"] == "2026-11-26"
     assert late["days_overdue"] == 13 and late["days_until_due"] == -13
     assert late["checkout_date"] == "2026-11-05" and late["loaning_branch"] == "Branch B"
+    assert late["owning_library"] == "Branch C"
     soon = t.checked_out(day(8))[1].as_row()
     assert soon["can_renew"] is True and soon["renewals_left"] == 10 and soon["days_overdue"] == 0
     assert soon["position"] is None and soon["estimated_ready"] is None

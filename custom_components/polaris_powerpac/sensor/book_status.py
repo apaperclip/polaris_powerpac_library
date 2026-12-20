@@ -32,6 +32,7 @@ ATTRIBUTES = (
     "renewals_left",
     "can_renew",
     "loaning_branch",
+    "owning_library",
     "placed_date",
     "position",
     "queue_length",

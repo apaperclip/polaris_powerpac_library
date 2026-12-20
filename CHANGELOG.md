@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.0-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0...v0.3.0-beta.1) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sensor:** Next due date no longer reports an overdue book's due date. An automation or card that relied on it showing the oldest due date (to catch overdue books) should use the Overdue sensor instead.
+
+### 🎉 What's new
+
+* **sensor:** next due date skips overdue books and both next sensors list their books ([#26](https://github.com/apaperclip/polaris_powerpac_library/issues/26)) ([5d4b27a](https://github.com/apaperclip/polaris_powerpac_library/commit/5d4b27abb18a959f651f9ee02fd3209f3fa80d5a))
+* **sensor:** put the book's dated timeline on its status sensor ([#25](https://github.com/apaperclip/polaris_powerpac_library/issues/25)) ([f01b65b](https://github.com/apaperclip/polaris_powerpac_library/commit/f01b65b7b0f9f3ad51466add366ed10ae818595b))
+* **sensor:** show the book's cover as its picture, served through Home Assistant ([#22](https://github.com/apaperclip/polaris_powerpac_library/issues/22)) ([2e417d3](https://github.com/apaperclip/polaris_powerpac_library/commit/2e417d3fe479abbd9024ad4da5025b26adc0cc5e))
+* **sensor:** show which library owns a borrowed copy ([#24](https://github.com/apaperclip/polaris_powerpac_library/issues/24)) ([5ec8e81](https://github.com/apaperclip/polaris_powerpac_library/commit/5ec8e8146cc7986cb8b01789a982b2147ee3e8df))
+* **tracking:** estimate a place in line after three days instead of a week ([#27](https://github.com/apaperclip/polaris_powerpac_library/issues/27)) ([aae1050](https://github.com/apaperclip/polaris_powerpac_library/commit/aae10505d0fbfc26660e98d0d0091e8b5a021995))
+* **tracking:** log each request's estimates and measure how accurate they were ([#28](https://github.com/apaperclip/polaris_powerpac_library/issues/28)) ([20c1cd6](https://github.com/apaperclip/polaris_powerpac_library/commit/20c1cd67db110a77d48908652761699430e80728))
+
+
+### Maintenance
+
+* **dev:** loop the demo catalog so every phase always has books, and draw covers ([#29](https://github.com/apaperclip/polaris_powerpac_library/issues/29)) ([4c2ff56](https://github.com/apaperclip/polaris_powerpac_library/commit/4c2ff56310d82cc27ddd8b6ab221fee9797a8e6d))
+
 ## [0.2.0](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0-beta.2...v0.2.0) (2026-12-17)
 
 

@@ -314,6 +314,9 @@
           "blocks_checkouts_on": {
             "name": "Blocks checkouts on"
           },
+          "timeline": {
+            "name": "Timeline"
+          },
           "bib_id": {
             "name": "Catalog record number"
           }

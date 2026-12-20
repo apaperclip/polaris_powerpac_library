@@ -65,6 +65,9 @@ def has_status_sensor(journey: Journey, today: date) -> bool:
 class PolarisPowerpacBookStatusSensor(SensorEntity, PolarisPowerpacEntity):
     """The current status of one book, named after its title."""
 
+    # The whole journey on every change would bloat the recorder; the attribute is for the live state only.
+    _unrecorded_attributes = frozenset({"timeline"})
+
     def __init__(self, coordinator: PolarisPowerpacDataUpdateCoordinator, journey: Journey) -> None:
         """Set up the sensor for one book's journey."""
         super().__init__(
@@ -110,6 +113,10 @@ class PolarisPowerpacBookStatusSensor(SensorEntity, PolarisPowerpacEntity):
         return {
             **{key: row.get(key) for key in ATTRIBUTES},
             "blocks_checkouts_on": blocks.isoformat() if blocks else None,
+            "timeline": [
+                {"on": step.on.isoformat(), "kind": step.kind, "status": step.status, "text": step.text}
+                for step in (journey.timeline if journey else [])
+            ],
         }
 
 

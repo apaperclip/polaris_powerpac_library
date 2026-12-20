@@ -103,6 +103,23 @@ async def test_a_book_sensor_carries_the_books_details(hass: HomeAssistant, load
     assert state.attributes["pickup_by"] is None
 
 
+async def test_a_book_sensor_carries_its_dated_timeline_outside_the_recorder(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    """Every step of the book's journey is on the sensor with its date, and is left out of the recorded history."""
+    journey = loaded.runtime_data.coordinator.data.checked_out[0]
+    state = _state(hass, loaded, f"{journey.id}_status")
+    entity = hass.data["entity_components"]["sensor"].get_entity(state.entity_id)
+
+    assert state.attributes["timeline"] == [
+        {"on": step.on.isoformat(), "kind": step.kind, "status": step.status, "text": step.text}
+        for step in journey.timeline
+    ]
+    assert {step["kind"] for step in state.attributes["timeline"]} >= {"checked_out", "overdue"}
+    assert entity is not None
+    assert "timeline" in entity._unrecorded_attributes  # noqa: SLF001
+
+
 async def test_next_due_date_names_the_most_urgent_book(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     """The overdue book is the next one due."""
     state = _state(hass, loaded, "next_due_date")

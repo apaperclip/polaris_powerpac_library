@@ -38,6 +38,12 @@ BROWSER_CACHE = "private, max-age=86400"
 
 # Syndetics names its sizes SC, MC and LC (small, medium, large) at the end of the address.
 _SYNDETICS_SIZE = re.compile(r"/[SML]C\.(gif|jpg|png)$", re.IGNORECASE)
+SYNDETICS_DOMAIN = "syndetics.com"
+
+
+def _is_syndetics(host: str | None) -> bool:
+    """Whether a host is Syndetics itself or one of its subdomains, never a look-alike such as evilsyndetics.com."""
+    return bool(host) and (host == SYNDETICS_DOMAIN or host.endswith(f".{SYNDETICS_DOMAIN}"))
 
 
 def cover_source(url: str | None) -> str | None:
@@ -54,7 +60,7 @@ def cover_source(url: str | None) -> str | None:
     parts = urlsplit(url)
     if parts.scheme not in {"http", "https"} or not parts.netloc:
         return None
-    if parts.hostname and parts.hostname.endswith("syndetics.com"):
+    if _is_syndetics(parts.hostname):
         query = _SYNDETICS_SIZE.sub(r"/LC.\1", parts.query)
         return urlunsplit(("https", "secure.syndetics.com", parts.path, query, parts.fragment))
     return url

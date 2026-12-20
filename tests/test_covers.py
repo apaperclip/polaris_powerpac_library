@@ -36,6 +36,15 @@ BLANK_GIF = b"GIF89a\x01\x00\x01\x00" + b"\x00" * 30
             "https://secure.syndetics.com/index.aspx?isbn=9780000000001/LC.GIF",
         ),
         ("https://covers.example.org/9780000000001.jpg", "https://covers.example.org/9780000000001.jpg"),
+        # look-alike hosts are not Syndetics: used as given, never rewritten to Syndetics
+        (
+            "https://evilsyndetics.com/index.aspx?isbn=9780000000001/MC.gif",
+            "https://evilsyndetics.com/index.aspx?isbn=9780000000001/MC.gif",
+        ),
+        (
+            "https://syndetics.com.example.org/index.aspx?isbn=9780000000001/MC.gif",
+            "https://syndetics.com.example.org/index.aspx?isbn=9780000000001/MC.gif",
+        ),
         ("http://localhost:8765/covers/jacket.svg?isbn=1", "http://localhost:8765/covers/jacket.svg?isbn=1"),
         ("cover.gif?isbn=9780000000001", None),
         ("javascript:alert(1)", None),

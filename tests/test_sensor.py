@@ -120,13 +120,64 @@ async def test_a_book_sensor_carries_its_dated_timeline_outside_the_recorder(
     assert "timeline" in entity._unrecorded_attributes  # noqa: SLF001
 
 
-async def test_next_due_date_names_the_most_urgent_book(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
-    """The overdue book is the next one due."""
+async def test_next_due_date_skips_the_overdue_book_and_lists_the_books_due(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    """The next due date is the earliest one still ahead; its books are listed like a count sensor's."""
     state = _state(hass, loaded, "next_due_date")
+    journey = next(j for j in loaded.runtime_data.coordinator.data.checked_out if j.title == "Due Later")
 
-    assert state.state == (TODAY - timedelta(days=3)).isoformat()
-    assert state.attributes["title"] == "Overdue Book"
+    assert state.state == (TODAY + timedelta(days=8)).isoformat()
+    assert state.attributes["title"] == "Due Later"
     assert state.attributes["renewals_left"] == 2
+    assert state.attributes["entity_id"] == [_entity_id(hass, loaded, f"{journey.id}_status")]
+
+
+async def test_next_due_date_is_unknown_when_every_book_is_overdue(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_api: Any,
+    config_entry: MockConfigEntry,
+) -> None:
+    """With only overdue books there is no next due date: the Overdue count has them."""
+    freezer.move_to(_local(TODAY, 7))
+    mock_api.account = Account(checkouts=[mock_api.loan(1, TODAY - timedelta(days=2))], holds=[])
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = _state(hass, config_entry, "next_due_date")
+    assert state.state == "unknown"
+    assert state.attributes["entity_id"] == []
+    assert state.attributes["title"] is None
+
+
+async def test_next_ready_estimate_lists_the_books_expected_then(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_api: Any,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The next estimated ready date lists the requests expected on it; one on its way has an estimate at once."""
+    freezer.move_to(_local(TODAY, 7))
+    mock_api.account = Account(
+        checkouts=[], holds=[mock_api.request(1, HoldStatus.IN_TRANSIT, position=None), mock_api.request(2)]
+    )
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    loaded = config_entry
+    state = _state(hass, loaded, "next_ready_estimate")
+    data = loaded.runtime_data.coordinator.data
+    expected = [
+        j for j in data.requested if j.projection and j.projection.estimated_date == data.metrics.next_ready_estimate
+    ]
+
+    assert [j.title for j in expected] == ["Request 1"]
+    assert data.metrics.next_ready_estimate is not None
+    assert state.state == data.metrics.next_ready_estimate.isoformat()
+    assert state.attributes["entity_id"] == [_entity_id(hass, loaded, f"{j.id}_status") for j in expected]
+    assert state.attributes["title"] == expected[0].title
 
 
 async def test_every_active_book_has_a_status_sensor_named_after_it(

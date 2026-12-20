@@ -30,6 +30,27 @@ def _requests_ready(data: LibraryData) -> list[Journey]:
     return [journey for journey in data.requested if journey.state is JourneyState.READY]
 
 
+def _due_next(data: LibraryData) -> list[Journey]:
+    due = data.metrics.next_due_date
+    return [
+        journey
+        for journey in data.checked_out
+        if due and journey.loan and journey.loan.due_date == due and journey.state is not JourneyState.OVERDUE
+    ]
+
+
+def _arriving_next(data: LibraryData) -> list[Journey]:
+    estimate = data.metrics.next_ready_estimate
+    return [
+        journey
+        for journey in data.requested
+        if estimate
+        and journey.state in WAITING_STATES
+        and journey.projection
+        and journey.projection.estimated_date == estimate
+    ]
+
+
 def _count(books: Callable[[LibraryData], list[Journey]], key: str) -> PolarisPowerpacSensorEntityDescription:
     return PolarisPowerpacSensorEntityDescription(
         key=key,
@@ -41,14 +62,14 @@ def _count(books: Callable[[LibraryData], list[Journey]], key: str) -> PolarisPo
 
 
 def _next_due_attributes(data: LibraryData) -> Mapping[str, Any]:
-    row = data.checked_out[0].as_row() if data.checked_out else {}
+    books = _due_next(data)
+    row = books[0].as_row() if books else {}
     return {key: row.get(key) for key in ("title", "can_renew", "renewals_left")}
 
 
 def _next_ready_attributes(data: LibraryData) -> Mapping[str, Any]:
-    estimate = data.metrics.next_ready_estimate
-    rows = [journey.as_row() for journey in data.requested]
-    row = next((row for row in rows if estimate and row["estimated_ready"] == estimate.isoformat()), {})
+    books = _arriving_next(data)
+    row = books[0].as_row() if books else {}
     return {
         "title": row.get("title"),
         "position": row.get("position"),
@@ -72,6 +93,7 @@ ENTITY_DESCRIPTIONS: tuple[PolarisPowerpacSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.DATE,
         value_fn=lambda data: data.metrics.next_due_date,
         attributes_fn=_next_due_attributes,
+        books_fn=_due_next,
     ),
     PolarisPowerpacSensorEntityDescription(
         key="next_ready_estimate",
@@ -79,6 +101,7 @@ ENTITY_DESCRIPTIONS: tuple[PolarisPowerpacSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.DATE,
         value_fn=lambda data: data.metrics.next_ready_estimate,
         attributes_fn=_next_ready_attributes,
+        books_fn=_arriving_next,
     ),
     PolarisPowerpacSensorEntityDescription(
         key="avg_wait_days",

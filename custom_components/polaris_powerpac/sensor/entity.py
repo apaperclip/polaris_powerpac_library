@@ -22,7 +22,7 @@ class PolarisPowerpacSensorEntityDescription(SensorEntityDescription):
 
     value_fn: Callable[[LibraryData], StateType | date | datetime]
     attributes_fn: Callable[[LibraryData], Mapping[str, Any]] | None = None
-    # For a count sensor: the books it counts. Its state is their number, and it lists their status sensors.
+    # The books a sensor is about, whose status sensors it lists: a count sensor's books, or the ones due next.
     books_fn: Callable[[LibraryData], list[Journey]] | None = None
 
 
@@ -44,15 +44,16 @@ class PolarisPowerpacSensor(SensorEntity, PolarisPowerpacEntity):
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any] | None:
-        """Return the attributes read from the coordinator's data, if the sensor has any."""
+        """Return the books' status sensors and the attributes read from the coordinator's data, if it has any."""
+        attributes: dict[str, Any] = {}
         if self.entity_description.books_fn is not None:
-            return {ATTR_ENTITY_ID: self._book_entity_ids()}
-        if self.entity_description.attributes_fn is None:
-            return None
-        return self.entity_description.attributes_fn(self.coordinator.data)
+            attributes[ATTR_ENTITY_ID] = self._book_entity_ids()
+        if self.entity_description.attributes_fn is not None:
+            attributes.update(self.entity_description.attributes_fn(self.coordinator.data))
+        return attributes or None
 
     def _book_entity_ids(self) -> list[str]:
-        """Return the status sensors of the counted books, in the order the library lists them."""
+        """Return the status sensors of the sensor's books, in the order the library lists them."""
         assert self.entity_description.books_fn is not None
         return async_book_entity_ids(
             self.hass,

@@ -34,7 +34,7 @@ def req(**kw):
 # --------------------------------------------------------------------------- #
 
 
-def test_no_queue_estimate_until_a_week_of_observation():
+def test_no_queue_estimate_until_three_days_of_observation():
     r = req(
         queue_position=6,
         first_position=6,
@@ -43,9 +43,9 @@ def test_no_queue_estimate_until_a_week_of_observation():
         last_position_change_on=day(0),
         copies_owned=3,
     )
-    for d in range(7):
+    for d in range(3):
         assert project_availability(r, day(d)) is None, d
-    assert project_availability(r, day(7)) is not None
+    assert project_availability(r, day(3)) is not None
     assert project_availability(r, day(0), min_observation_days=0) is not None
 
 
@@ -144,9 +144,9 @@ def test_ready_is_actual_and_ended_is_none():
 
 def test_copies_on_shelf():
     r = req(queue_position=1, copies_available=2, copies_owned=5, first_position_on=day(0))
-    assert project_availability(r, day(3)) is None  # still observing
-    p = project_availability(r, day(7))
-    assert p.method is ProjectionMethod.AVAILABLE_NOW and p.estimated_date == day(12)
+    assert project_availability(r, day(2)) is None  # still observing
+    p = project_availability(r, day(3))
+    assert p.method is ProjectionMethod.AVAILABLE_NOW and p.estimated_date == day(8)
 
 
 # --------------------------------------------------------------------------- #
@@ -260,8 +260,8 @@ def test_waiting_journey_description_shows_copies_and_estimate():
         "Copies: 0 on shelf, 63 checked out\n"
         "Estimated ready: Jan 25, 2027 (Jan 17, 2027 – Feb 3, 2027)"
     )
-    (j0,) = t.journeys(day(3))  # first week: no estimate yet
-    assert j0.description().endswith("Estimated ready: after a week of tracking")
+    (j0,) = t.journeys(day(2))  # first three days: no estimate yet
+    assert j0.description().endswith("Estimated ready: after 3 days of tracking")
     assert copies.summary() == "87 copies: 63 checked out, 11 held, 7 in transit, 6 on order"
 
 

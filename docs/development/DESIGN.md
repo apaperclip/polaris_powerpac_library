@@ -116,7 +116,7 @@
 | Waiting-book calendar text                    | Only what affects place in line + estimate (position, copies on shelf / checked out, estimated ready date).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Ready-book calendar text                      | `Ready for pickup at <branch>` / `Pick up by <date>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Copy breakdown (87 copies = 63 out, 11 held…) | **Not** as entities. Available via an action returning data, sensor attributes, calendar text (summary only), diagnostics.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Estimated ready date                          | Status-based estimates (copy found / shipped / held) appear immediately. Queue-based estimates only after **7 days** of observing the request.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Estimated ready date                          | Status-based estimates (copy found / shipped / held) appear immediately. Queue-based estimates only after **3 days** of observing the request.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Loan-period seed                              | Learned internally from the user's own checkouts (median of first-due − checkout), default 21. **Not exposed** in HA.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Lifecycle                                     | One "journey" per book; request linked to the loan it became.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Check frequency                               | **Decided:** fixed times **8:00, 12:00, 16:00** (HA local time), **set in code, not an option** (decision record `20261212-scheduled-checks-persisted-history`). Custom timing: turn off "Enable polling for changes" and call the refresh action from an automation. Most data needs only a daily check, so the **first successful check of the day is full** (checked out + requests + title search); the later ones are **requests-only** (requests page only; loans untouched). If a request vanished, the library also reads the checked-out page so a pickup is linked to its loan. No checks at other times (and none on HA restart if today's full check already ran). |
@@ -329,7 +329,7 @@ request vanished). With the decided schedule: about 3 logins and ~10 pages a day
 ### 6.4 Tracker
 
 ```python
-Tracker(*, due_soon_days=2, turnaround_days=5, min_observation_days=7,
+Tracker(*, due_soon_days=2, turnaround_days=5, min_observation_days=3,
         default_loan_period_days=21)
 Tracker.from_dict(data | None) -> Tracker      # {} or None → empty tracker
 tracker.to_dict() -> dict                       # JSON-safe; has "version": 1
@@ -388,13 +388,13 @@ method: ProjectionMethod)`; methods: `actual, in_transit, pending,
 available_now, observed_rate, model`.
 
 - Held → actual date. Shipped → +2 d (1–4). Copy found → +4 d (2–7). Immediately.
-- Waiting in line → `None` for the first 7 days; then:
+- Waiting in line → `None` for the first 3 days; then:
   - enough copies on shelf → `available_now`;
   - position has moved → `observed_rate` (positions/day since first seen);
   - else `model`: `(position − on shelf) ÷ checked-out copies × loan period + 5`,
     anchored to the date position last changed; slides later if passed.
 - Recomputed on every `journeys()` call from persisted inputs ⇒ restarts don't
-  reset it; the 7-day window counts calendar days.
+  reset it; the 3-day window counts calendar days.
 
 ### 6.7 Metrics
 
@@ -780,7 +780,7 @@ status, dates included, no author (author stays in the description). Day counts 
 
 | State                                   | Emoji | Example                                                                                                                                                              |
 | --------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| waiting                                 | ⏳    | `Project Hail Mary · ⏳ Waiting #3 of 9, ready ~Dec 20` (no estimate in the first 7 days)                                                                            |
+| waiting                                 | ⏳    | `Project Hail Mary · ⏳ Waiting #3 of 9, ready ~Dec 20` (no estimate in the first 3 days)                                                                            |
 | copy_found                              | 🔍    | `… · 🔍 Copy found, ready ~Dec 14`                                                                                                                                   |
 | in_transit                              | 🚚    | `… · 🚚 In transit, ready ~Dec 12`                                                                                                                                   |
 | suspended                               | ⏸️    | `… · ⏸️ Suspended`                                                                                                                                                   |

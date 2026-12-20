@@ -617,7 +617,7 @@ def _waiting_text(r: Request, p: Projection | None) -> str:
     elif r.status == HoldStatus.INACTIVE.value:
         lines.append("Estimated ready: none while suspended")
     elif r.status == HoldStatus.ACTIVE.value:
-        lines.append("Estimated ready: after a week of tracking")
+        lines.append(f"Estimated ready: after {MIN_OBSERVATION_DAYS} days of tracking")
     else:
         lines.append("Estimated ready: unknown")
     return "\n".join(lines)

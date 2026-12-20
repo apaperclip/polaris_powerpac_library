@@ -11,7 +11,7 @@ queue position, copy counts and status change -- or don't change:
   it slides later one day at a time;
 * the observed-rate estimate uses your actual progress since the hold was
   first seen, so stalling lowers the rate and pushes the estimate out;
-* queue-based estimates start only after a week of observation (configurable).
+* queue-based estimates start only after three days of observation (configurable).
 """
 
 from dataclasses import dataclass
@@ -25,7 +25,7 @@ from aiopolaris_powerpac import HoldStatus
 DEFAULT_TURNAROUND_DAYS = 5  # return -> shelved -> pulled -> shipped -> held
 IN_TRANSIT_DAYS = (1, 2, 4)  # earliest, estimate, latest after "Shipped"
 PENDING_DAYS = (2, 4, 7)  # after "item found" (Polaris Pending / this catalog's "Active")
-MIN_OBSERVATION_DAYS = 7  # watch a request this long before estimating from the queue
+MIN_OBSERVATION_DAYS = 3  # watch a request this long before estimating from the queue
 
 
 class ProjectionMethod(StrEnum):
@@ -85,7 +85,7 @@ def project_availability(
     Status-based answers (held, shipped, copy found) are returned straight
     away: they come from the catalog, not from queue data. Queue-based
     estimates wait until the request has been watched for
-    ``min_observation_days``, so they rest on a week of position, copy and
+    ``min_observation_days``, so they rest on a few days of position, copy and
     request counts rather than a single day.
     """
     if req.ended_on is not None:

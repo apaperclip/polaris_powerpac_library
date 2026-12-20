@@ -247,4 +247,4 @@ def test_waiting_hold_with_no_copy_information_has_no_copies_line():
     h.queue_position, h.queue_length = 5, 20
     t.update(Account([], [h]), day(0))
     (j,) = t.journeys(day(0))
-    assert j.description() == "Position 5 of 20\nEstimated ready: after a week of tracking"
+    assert j.description() == "Position 5 of 20\nEstimated ready: after 3 days of tracking"

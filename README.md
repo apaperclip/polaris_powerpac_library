@@ -194,7 +194,8 @@ removed before version 1.0.
 
 **One sensor per book**, named after its title, shows the book's status (see [Request statuses](#request-statuses),
 plus `📖 Checked out`, `⚠️ Overdue` and `✅ Returned`) and carries its details as dates, never countdowns: author,
-catalog record number, checked out on and at, due date, renewals left and whether it can be renewed, requested on,
+catalog record number, checked out on and at, the library that owns the copy, due date, renewals left and whether it
+can be renewed, requested on,
 position in line and people in line, pickup location, estimated ready date with earliest and latest, copies on the
 shelf and checked out (while waiting in line), ready since, pick up by, returned on, and — with the blocking option on
 — the day it blocks checkouts. When the catalog's lists show a cover, the sensor shows it as its picture: Home

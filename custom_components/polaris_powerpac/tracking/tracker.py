@@ -471,6 +471,7 @@ class Journey:
                 "can_renew": loan.can_renew if loan else None,
                 "renewals_used": loan.renewals_used if loan else None,
                 "loaning_branch": loan.loaning_branch if loan else None,
+                "owning_library": loan.owning_library if loan else None,
                 "returned_on": loan.returned_on if loan else None,
                 # request
                 "placed_date": r.placed_date if r else None,

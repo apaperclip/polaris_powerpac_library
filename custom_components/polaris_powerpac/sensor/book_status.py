@@ -7,6 +7,7 @@ from custom_components.polaris_powerpac.const import BOOK_KEY_SUFFIX
 from custom_components.polaris_powerpac.entity import PolarisPowerpacEntity
 from custom_components.polaris_powerpac.tracking import WAITING_STATES, JourneyState
 from custom_components.polaris_powerpac.utils.blocking import block_date, block_overdue_days
+from custom_components.polaris_powerpac.utils.covers import cover_picture
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
@@ -92,6 +93,12 @@ class PolarisPowerpacBookStatusSensor(SensorEntity, PolarisPowerpacEntity):
         """Return the book's current state."""
         journey = self._journey
         return journey.state.value if journey else None
+
+    @property
+    def entity_picture(self) -> str | None:
+        """Return the book's cover, when the catalog shows one."""
+        journey = self._journey
+        return cover_picture(self.hass, self.coordinator.config_entry, journey) if journey else None
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:

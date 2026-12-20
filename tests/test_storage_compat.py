@@ -15,7 +15,7 @@ from typing import Any
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.polaris_powerpac.const import DOMAIN, STORAGE_VERSION
+from custom_components.polaris_powerpac.const import DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from custom_components.polaris_powerpac.coordinator import PolarisPowerpacStore
 from custom_components.polaris_powerpac.tracking import Tracker
 from homeassistant.core import HomeAssistant
@@ -89,7 +89,7 @@ async def test_history_saved_by_a_newer_minor_version_still_loads(
     """After going back one release, a file a newer minor version wrote keeps its history."""
     stored = _fixture()
     key = f"{DOMAIN}.{config_entry.entry_id}"
-    hass_storage[key] = {**stored, "key": key, "minor_version": stored["minor_version"] + 1}
+    hass_storage[key] = {**stored, "key": key, "minor_version": STORAGE_MINOR_VERSION + 1}
     freezer.move_to(datetime(2026, 11, 20, 10, tzinfo=dt_util.get_default_time_zone()))
 
     config_entry.add_to_hass(hass)

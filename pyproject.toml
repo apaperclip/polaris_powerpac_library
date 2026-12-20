@@ -59,6 +59,9 @@ filterwarnings = [
     # homeassistant/components/http/server.py stores app keys as strings; the todo and calendar platforms depend on
     # http, so the warning fires when a test sets up those platforms.
     "ignore:It is recommended to use web\\.AppKey instances for keys:aiohttp.web_exceptions.NotAppKeyWarning",
+    # homeassistant/components/http/const.py stores request keys as strings too; it fires on every request a test
+    # sends through Home Assistant's HTTP server, such as the book covers' address.
+    "ignore:It is recommended to use web\\.RequestKey instances for keys:aiohttp.web_exceptions.NotAppKeyWarning",
     # backoff, pinned by Core through aiogithubapi for the frontend, calls a helper Python 3.14 deprecates; it fires
     # on import of homeassistant.components.frontend, before any test runs.
     "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._decorator",

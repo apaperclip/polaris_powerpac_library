@@ -59,7 +59,7 @@ One device per card, with:
 - **Calendars**: Books, Book stages
 - **Sensors**: Checked out, Overdue, Requests waiting, Ready for pickup, Next due date, Next estimated ready date,
   Average wait, Average time kept, Returned on time, Books returned, and Last successful check (diagnostic)
-- **One sensor per book**, named after its title, showing its status and dates
+- **One sensor per book**, named after its title, showing its status and dates, and its cover when the catalog shows one
 - With the blocking option on: **Checkouts blocked** and **Checkouts blocked from**
 
 ## First steps

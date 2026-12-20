@@ -14,7 +14,7 @@ from custom_components.polaris_powerpac.const import (
     REBUILD_HOUR,
     REBUILD_MINUTE,
 )
-from custom_components.polaris_powerpac.tracking import CheckScope, Tracker, run_check, summary
+from custom_components.polaris_powerpac.tracking import CheckScope, Tracker, estimate_accuracy, run_check, summary
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
@@ -250,6 +250,7 @@ class PolarisPowerpacDataUpdateCoordinator(DataUpdateCoordinator[LibraryData]):
             requested=tuple(self.tracker.requested(today)),
             recently_finished=tuple(self.tracker.recently_finished(today)),
             metrics=summary(self.tracker, today),
+            accuracy=estimate_accuracy(self.tracker, today),
             last_success=self.last_success,
             last_full_check=self.last_full_check,
             last_scope=self.last_scope,

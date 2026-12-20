@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import date, datetime
 
-    from custom_components.polaris_powerpac.tracking import CheckScope, Journey, Metrics
+    from custom_components.polaris_powerpac.tracking import CheckScope, EstimateAccuracy, Journey, Metrics
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -19,6 +19,7 @@ class LibraryData:
     requested: tuple[Journey, ...]
     recently_finished: tuple[Journey, ...]
     metrics: Metrics
+    accuracy: EstimateAccuracy
     last_success: datetime | None
     last_full_check: datetime | None
     last_scope: CheckScope | None

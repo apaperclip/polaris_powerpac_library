@@ -177,20 +177,21 @@ removed before version 1.0.
 
 ### Sensors
 
-| Sensor                    | Shows                                                                                                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Checked out               | Books you have; **Books** lists their status sensors                                                                                                       |
-| Overdue                   | Books past their due date                                                                                                                                  |
-| Requests waiting          | Requests still in line, found, or on their way                                                                                                             |
-| Ready for pickup          | Requests waiting for you at the library                                                                                                                    |
-| Next due date             | The earliest due date not yet passed (overdue books count under Overdue); **Books** lists the books due then, with the first one's title and renewals left |
-| Next estimated ready date | When the next request should be ready; **Books** lists the requests expected then, with the first one's estimate details                                   |
-| Average wait              | How long your requests take to become ready                                                                                                                |
-| Average time kept         | How long you keep a book                                                                                                                                   |
-| Returned on time          | Share of books returned by their due date                                                                                                                  |
-| Books returned            | Books returned so far                                                                                                                                      |
-| Last successful check     | (Diagnostic) when the catalog last answered, and whether it was a full check                                                                               |
-| Checkouts blocked from    | The earliest day an overdue book blocks checkouts, and which book (only when enabled)                                                                      |
+| Sensor                    | Shows                                                                                                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checked out               | Books you have; **Books** lists their status sensors                                                                                                                                            |
+| Overdue                   | Books past their due date                                                                                                                                                                       |
+| Requests waiting          | Requests still in line, found, or on their way                                                                                                                                                  |
+| Ready for pickup          | Requests waiting for you at the library                                                                                                                                                         |
+| Next due date             | The earliest due date not yet passed (overdue books count under Overdue); **Books** lists the books due then, with the first one's title and renewals left                                      |
+| Next estimated ready date | When the next request should be ready; **Books** lists the requests expected then, with the first one's estimate details                                                                        |
+| Average wait              | How long your requests take to become ready                                                                                                                                                     |
+| Average time kept         | How long you keep a book                                                                                                                                                                        |
+| Returned on time          | Share of books returned by their due date                                                                                                                                                       |
+| Estimate accuracy         | How many days the first estimated ready date was off, on average, over requests ready in the last 180 days; with the share ready within the estimated range and the figures per estimate method |
+| Books returned            | Books returned so far                                                                                                                                                                           |
+| Last successful check     | (Diagnostic) when the catalog last answered, and whether it was a full check                                                                                                                    |
+| Checkouts blocked from    | The earliest day an overdue book blocks checkouts, and which book (only when enabled)                                                                                                           |
 
 **One sensor per book**, named after its title, shows the book's status (see [Request statuses](#request-statuses),
 plus `📖 Checked out`, `⚠️ Overdue` and `✅ Returned`) and carries its details as dates, never countdowns: author,

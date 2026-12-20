@@ -395,6 +395,11 @@ available_now, observed_rate, model`.
     anchored to the date position last changed; slides later if passed.
 - Recomputed on every `journeys()` call from persisted inputs ⇒ restarts don't
   reset it; the 3-day window counts calendar days.
+- **Estimates log:** at the end of each `update()`, every open request's estimate
+  (not `actual`) is appended to `Request.estimates` when its date, range or method
+  changed — at most one record per day, the day's last. Each `Estimate` keeps
+  `on, estimated, earliest, latest, method, position, queue_length, copies_out,
+copies_available`; stored only when the list is not empty (format 1.2).
 
 ### 6.7 Metrics
 
@@ -403,6 +408,14 @@ available_now, observed_rate, model`.
 requests_fulfilled, requests_ended_unfilled, avg_wait_days, median_wait_days,
 avg_shelf_days, avg_kept_days, median_kept_days, on_time_percent,
 renewals_per_book, next_due_date, next_ready_estimate`.
+
+`estimate_accuracy(tracker, today, window_days=180) -> EstimateAccuracy`: over
+requests that became ready in the window, each one's **first** estimate made
+before it was ready: `measured`, `error_days` (mean absolute), `bias_days` (mean
+signed, positive = later than estimated), `within_range_percent`,
+`week_out_error_days` (the estimate made ≥ 7 days before ready) and the same per
+method. The _Estimate accuracy_ sensor shows `error_days`. Learning from this log
+to correct the estimates is planned (phase 2).
 
 ### 6.8 Events
 

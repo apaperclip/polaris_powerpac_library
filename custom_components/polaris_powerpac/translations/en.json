@@ -240,6 +240,26 @@
       "on_time_percent": {
         "name": "Returned on time"
       },
+      "estimate_error_days": {
+        "name": "Estimate accuracy",
+        "state_attributes": {
+          "measured": {
+            "name": "Requests measured"
+          },
+          "bias_days": {
+            "name": "Average days later than estimated"
+          },
+          "within_range_percent": {
+            "name": "Ready within the estimated range"
+          },
+          "week_out_error_days": {
+            "name": "Days off, a week before ready"
+          },
+          "by_method": {
+            "name": "By estimate method"
+          }
+        }
+      },
       "books_returned": {
         "name": "Books returned"
       },
@@ -320,11 +340,14 @@
           "blocks_checkouts_on": {
             "name": "Blocks checkouts on"
           },
+          "bib_id": {
+            "name": "Catalog record number"
+          },
           "timeline": {
             "name": "Timeline"
           },
-          "bib_id": {
-            "name": "Catalog record number"
+          "estimate_history": {
+            "name": "Estimate history"
           }
         }
       },

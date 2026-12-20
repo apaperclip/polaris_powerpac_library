@@ -120,6 +120,34 @@ async def test_a_book_sensor_carries_its_dated_timeline_outside_the_recorder(
     assert "timeline" in entity._unrecorded_attributes  # noqa: SLF001
 
 
+async def test_a_request_logs_its_estimates_and_the_card_measures_them(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_api: Any,
+    config_entry: MockConfigEntry,
+) -> None:
+    """A request on its way logs its estimate on the book sensor, kept out of the recorder; nothing is measured yet."""
+    freezer.move_to(_local(TODAY, 7))
+    mock_api.account = Account(checkouts=[], holds=[mock_api.request(1, HoldStatus.IN_TRANSIT, position=None)])
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    journey = config_entry.runtime_data.coordinator.data.requested[0]
+    book = _state(hass, config_entry, f"{journey.id}_status")
+    (logged,) = book.attributes["estimate_history"]
+    assert logged["on"] == TODAY.isoformat()
+    assert logged["method"] == "in_transit"
+    entity = hass.data["entity_components"]["sensor"].get_entity(book.entity_id)
+    assert entity is not None
+    assert "estimate_history" in entity._unrecorded_attributes  # noqa: SLF001
+
+    accuracy = _state(hass, config_entry, "estimate_error_days")
+    assert accuracy.state == "unknown"
+    assert accuracy.attributes["measured"] == 0
+    assert accuracy.attributes["by_method"] == {}
+
+
 async def test_next_due_date_skips_the_overdue_book_and_lists_the_books_due(
     hass: HomeAssistant, loaded: MockConfigEntry
 ) -> None:

@@ -33,7 +33,13 @@ from typing import Any
 
 from aiopolaris_powerpac import Account, Checkout, Hold, HoldStatus, ItemDetails, RequestDetails, TitleInfo
 
-from .projection import DEFAULT_TURNAROUND_DAYS, MIN_OBSERVATION_DAYS, Projection, project_availability
+from .projection import (
+    DEFAULT_TURNAROUND_DAYS,
+    MIN_OBSERVATION_DAYS,
+    Projection,
+    ProjectionMethod,
+    project_availability,
+)
 
 STATE_VERSION = 1
 
@@ -141,6 +147,21 @@ class Step:
 
 
 @dataclass
+class Estimate:
+    """One estimated ready date as it stood on a day, with what it rested on; the log measures accuracy."""
+
+    on: date
+    estimated: date
+    earliest: date
+    latest: date
+    method: str  # ProjectionMethod value
+    position: int | None = None
+    queue_length: int | None = None
+    copies_out: int | None = None
+    copies_available: int | None = None
+
+
+@dataclass
 class Loan:
     """One checkout of a copy, from the first check that listed it until its return."""
 
@@ -224,6 +245,7 @@ class Request:
     loan_id: str | None = None
     details_fetched: bool = False
     timeline: list[Step] = field(default_factory=list)
+    estimates: list[Estimate] = field(default_factory=list)  # stored only when not empty
 
     @property
     def is_open(self) -> bool:
@@ -259,6 +281,9 @@ def _jsonable(v: Any) -> Any:
 
 _DATE_FIELDS = {
     "on",
+    "estimated",
+    "earliest",
+    "latest",
     "due_date",
     "checkout_date",
     "first_seen",
@@ -281,6 +306,8 @@ def _record(rec: Loan | Request) -> dict[str, Any]:
     data: dict[str, Any] = _jsonable(asdict(rec))
     if data.get("cover_url") is None:
         data.pop("cover_url", None)
+    if not data.get("estimates"):
+        data.pop("estimates", None)
     return data
 
 
@@ -292,6 +319,8 @@ def _load(cls: type[Any], data: dict[str, Any]) -> Any:
             continue
         if k == "timeline":
             v = [_load(Step, x) for x in v]
+        elif k == "estimates":
+            v = [_load(Estimate, x) for x in v]
         elif k in _DATE_FIELDS:
             v = _d(v)
         kw[k] = v
@@ -887,11 +916,46 @@ class Tracker:
                 )
             loan_matches = {}
         self._update_requests(account, today, request_details, titles, loan_matches, events)
+        self._log_estimates(today)
 
         self.last_update = today
         if include_loans:
             self.last_loans_update = today
         return events
+
+    def _log_estimates(self, today: date) -> None:
+        """Record each open request's estimate when it changed: one record per day at most, the day's last one."""
+        for req in self.requests.values():
+            if not req.is_open or req.loan_id:
+                continue
+            proj = self.project(req, today)
+            if proj is None or proj.method is ProjectionMethod.ACTUAL:
+                continue
+            counts = req.copy_counts or {}
+            in_line = req.status == HoldStatus.ACTIVE.value  # once a copy is found the place in line no longer counts
+            entry = Estimate(
+                on=today,
+                estimated=proj.estimated_date,
+                earliest=proj.earliest,
+                latest=proj.latest,
+                method=proj.method.value,
+                position=req.queue_position if in_line else None,
+                queue_length=req.queue_length if in_line else None,
+                copies_out=counts.get("checked_out") if counts else None,
+                copies_available=counts.get("available", req.copies_available) if counts else req.copies_available,
+            )
+            last = req.estimates[-1] if req.estimates else None
+            if last and (last.estimated, last.earliest, last.latest, last.method) == (
+                entry.estimated,
+                entry.earliest,
+                entry.latest,
+                entry.method,
+            ):
+                continue
+            if last and last.on == today:
+                req.estimates[-1] = entry
+            else:
+                req.estimates.append(entry)
 
     # -- loans ------------------------------------------------------------ #
 

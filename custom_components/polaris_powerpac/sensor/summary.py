@@ -1,6 +1,7 @@
 """Summary sensors: what the card has checked out and requested, and how the library usually performs."""
 
 from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
 from custom_components.polaris_powerpac.tracking import WAITING_STATES, JourneyState
@@ -49,6 +50,17 @@ def _arriving_next(data: LibraryData) -> list[Journey]:
         and journey.projection
         and journey.projection.estimated_date == estimate
     ]
+
+
+def _accuracy_attributes(data: LibraryData) -> Mapping[str, Any]:
+    accuracy = data.accuracy
+    return {
+        "measured": accuracy.measured,
+        "bias_days": accuracy.bias_days,
+        "within_range_percent": accuracy.within_range_percent,
+        "week_out_error_days": accuracy.week_out_error_days,
+        "by_method": {method: asdict(figures) for method, figures in accuracy.by_method.items()},
+    }
 
 
 def _count(books: Callable[[LibraryData], list[Journey]], key: str) -> PolarisPowerpacSensorEntityDescription:
@@ -128,6 +140,16 @@ ENTITY_DESCRIPTIONS: tuple[PolarisPowerpacSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda data: data.metrics.on_time_percent,
+    ),
+    PolarisPowerpacSensorEntityDescription(
+        key="estimate_error_days",
+        translation_key="estimate_error_days",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda data: data.accuracy.error_days,
+        attributes_fn=_accuracy_attributes,
     ),
     PolarisPowerpacSensorEntityDescription(
         key="books_returned",

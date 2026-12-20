@@ -44,6 +44,9 @@
       "avg_kept_days": {
         "default": "mdi:book-clock-outline"
       },
+      "estimate_error_days": {
+        "default": "mdi:target"
+      },
       "on_time_percent": {
         "default": "mdi:calendar-check"
       },

@@ -5,11 +5,11 @@ day averages (unit: d), ``float`` percentage, or ``None`` when there's no
 data yet (shown as "Unknown").
 """
 
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 from statistics import mean, median
 
-from .tracker import WAITING_STATES, JourneyState, Tracker
+from .tracker import WAITING_STATES, Estimate, JourneyState, Request, Tracker
 
 
 @dataclass(frozen=True)
@@ -88,4 +88,87 @@ def summary(tracker: Tracker, today: date, *, since: date | None = None) -> Metr
             default=None,
         ),
         next_ready_estimate=min(estimates, default=None),
+    )
+
+
+ACCURACY_WINDOW_DAYS = 180
+WEEK_OUT_DAYS = 7
+
+
+@dataclass(frozen=True)
+class MethodAccuracy:
+    """How one estimating method's first estimates turned out."""
+
+    measured: int
+    error_days: float  # mean absolute error
+    bias_days: float  # mean signed error: positive = ready later than estimated
+    within_range_percent: float
+
+
+@dataclass(frozen=True)
+class EstimateAccuracy:
+    """
+    How the estimated ready dates turned out, over requests that became ready in the window.
+
+    The headline is each request's first estimate; the estimate made about a week before ready is kept beside it.
+    """
+
+    measured: int = 0
+    error_days: float | None = None
+    bias_days: float | None = None
+    within_range_percent: float | None = None
+    week_out_error_days: float | None = None
+    by_method: dict[str, MethodAccuracy] = field(default_factory=dict)
+
+
+def _error(estimate: Estimate, ready_on: date) -> int:
+    return (ready_on - estimate.estimated).days
+
+
+def _measured(req: Request) -> Estimate | None:
+    """Return the request's first estimate made before it was ready, if it became ready."""
+    if req.ready_on is None:
+        return None
+    return next((e for e in req.estimates if e.on <= req.ready_on), None)
+
+
+def estimate_accuracy(tracker: Tracker, today: date, *, window_days: int = ACCURACY_WINDOW_DAYS) -> EstimateAccuracy:
+    """Measure the estimates of requests that became ready within the last ``window_days``."""
+    since = today - timedelta(days=window_days)
+    firsts: list[tuple[Estimate, date]] = []
+    week_out: list[int] = []
+    for req in tracker.requests.values():
+        first = _measured(req)
+        if first is None or req.ready_on is None or req.ready_on < since:
+            continue
+        firsts.append((first, req.ready_on))
+        cutoff = req.ready_on - timedelta(days=WEEK_OUT_DAYS)
+        made_by_then = [e for e in req.estimates if e.on <= cutoff]
+        if made_by_then:
+            week_out.append(abs(_error(made_by_then[-1], req.ready_on)))
+    if not firsts:
+        return EstimateAccuracy()
+
+    def figures(pairs: list[tuple[Estimate, date]]) -> tuple[float, float, float]:
+        errors = [_error(e, ready) for e, ready in pairs]
+        inside = sum(e.earliest <= ready <= e.latest for e, ready in pairs)
+        return (
+            round(mean(abs(x) for x in errors), 1),
+            round(mean(errors), 1),
+            round(100 * inside / len(pairs), 1),
+        )
+
+    error, bias, within = figures(firsts)
+    by_method: dict[str, MethodAccuracy] = {}
+    for method in sorted({e.method for e, _ in firsts}):
+        pairs = [(e, ready) for e, ready in firsts if e.method == method]
+        m_error, m_bias, m_within = figures(pairs)
+        by_method[method] = MethodAccuracy(len(pairs), m_error, m_bias, m_within)
+    return EstimateAccuracy(
+        measured=len(firsts),
+        error_days=error,
+        bias_days=bias,
+        within_range_percent=within,
+        week_out_error_days=round(mean(week_out), 1) if week_out else None,
+        by_method=by_method,
     )

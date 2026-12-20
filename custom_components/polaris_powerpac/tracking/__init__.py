@@ -7,11 +7,12 @@ check produces. `Tracker.to_dict()` is the format of the card's `Store`.
 """
 
 from .check import CheckResult, CheckScope, run_check
-from .metrics import Metrics, summary
+from .metrics import EstimateAccuracy, MethodAccuracy, Metrics, estimate_accuracy, summary
 from .projection import Projection, ProjectionMethod, project_availability
 from .tracker import (
     STATE_VERSION,
     WAITING_STATES,
+    Estimate,
     Event,
     EventType,
     Journey,
@@ -32,11 +33,14 @@ __all__ = [
     "WAITING_STATES",
     "CheckResult",
     "CheckScope",
+    "Estimate",
+    "EstimateAccuracy",
     "Event",
     "EventType",
     "Journey",
     "JourneyState",
     "Loan",
+    "MethodAccuracy",
     "Metrics",
     "Projection",
     "ProjectionMethod",
@@ -46,6 +50,7 @@ __all__ = [
     "Step",
     "StepKind",
     "Tracker",
+    "estimate_accuracy",
     "item_key",
     "project_availability",
     "request_key",

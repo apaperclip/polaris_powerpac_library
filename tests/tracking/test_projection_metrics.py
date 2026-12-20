@@ -220,8 +220,19 @@ def test_summary_metrics():
     assert (m.checked_out, m.overdue, m.books_returned, m.requests_fulfilled) == (1, 1, 1, 1)
     assert m.avg_wait_days == 6.0 and m.avg_shelf_days == 2.0 and m.avg_kept_days == 12.0
     assert m.on_time_percent == 100.0 and m.renewals_per_book == 0.0
-    assert m.next_due_date == day(10)
+    assert m.next_due_date is None  # Late is overdue: it is not the next one due, the Overdue count has it
     assert summary(t, day(20), since=day(25)).books_returned == 0
+
+
+def test_next_due_date_skips_overdue_books():
+    t = Tracker()
+    late = Checkout(title="Late", due_date=day(2), bib_id="2", details_url="d2")
+    soon = Checkout(title="Soon", due_date=day(12), bib_id="3", details_url="d3")
+    later = Checkout(title="Later", due_date=day(20), bib_id="4", details_url="d4")
+    t.update(Account([late, soon, later], []), day(0))
+    t.update(Account([late, soon, later], []), day(5))
+
+    assert summary(t, day(5)).next_due_date == day(12)
 
 
 def test_metrics_are_home_assistant_types():

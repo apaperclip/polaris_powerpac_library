@@ -83,6 +83,9 @@ def summary(tracker: Tracker, today: date, *, since: date | None = None) -> Metr
             round(100 * sum(x.max_days_overdue == 0 for x in loans_done) / len(loans_done), 1) if loans_done else None
         ),
         renewals_per_book=(round(mean(x.renewals_used for x in loans_done), 2) if loans_done else None),
-        next_due_date=min((j.loan.due_date for j in open_loans if j.loan and j.loan.due_date), default=None),
+        next_due_date=min(
+            (j.loan.due_date for j in open_loans if j.loan and j.loan.due_date and j.state is not JourneyState.OVERDUE),
+            default=None,
+        ),
         next_ready_estimate=min(estimates, default=None),
     )

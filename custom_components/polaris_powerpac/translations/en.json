@@ -177,6 +177,9 @@
       "next_due_date": {
         "name": "Next due date",
         "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          },
           "title": {
             "name": "Title"
           },
@@ -191,6 +194,9 @@
       "next_ready_estimate": {
         "name": "Next estimated ready date",
         "state_attributes": {
+          "entity_id": {
+            "name": "Books"
+          },
           "title": {
             "name": "Title"
           },

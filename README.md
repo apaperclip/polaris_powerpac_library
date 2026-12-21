@@ -1,6 +1,6 @@
-# Polaris PowerPAC Library
-
 <!-- ha-marketplace:exclude-start -->
+
+# Polaris PowerPAC Library
 
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
@@ -52,13 +52,14 @@ public libraries run (web addresses like `…/polaris/…aspx`).
 
 ## 🚀 Quick Start
 
-### Step 1: Install the Integration
-
-**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
-
-In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
+**Needs** Home Assistant 2026.12 or newer.
 
 <!-- ha-marketplace:exclude-start -->
+
+### Install the Integration
+
+Home Assistant 2026.12 and newer have the Marketplace built in (**Settings** → **Marketplace**). In the Marketplace,
+open this repository and select **Download**. It loads right away, without a restart.
 
 Click the button below to open this repository in the Marketplace:
 
@@ -81,7 +82,7 @@ If you prefer not to use the Marketplace:
 </details>
 <!-- ha-marketplace:exclude-end -->
 
-### Step 2: Add Your Library Card
+### Add Your Library Card
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=polaris_powerpac)
 
@@ -97,7 +98,7 @@ Or go to **Settings** → **Devices & services** → **Add integration** and sea
 
 Add each family member's card the same way; every card is its own entry.
 
-### Step 3: Adjust Settings (Optional)
+### Adjust Settings (Optional)
 
 Select **Configure** on the card's entry:
 
@@ -319,9 +320,13 @@ there.
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+<!-- ha-marketplace:exclude-start -->
+
 ---
 
 **Made with ❤️ by [@apaperclip][user_profile]**
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 

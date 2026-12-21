@@ -13,7 +13,8 @@
 > (§6.3–6.8) moved from the library into `custom_components/polaris_powerpac/tracking/` with the same API and the same
 > stored format ([decision record](decisions/20261213-tracking-package.md)); import them from
 > `custom_components.polaris_powerpac.tracking`. The library is a client only from 0.11.0 (§6.1, §6.2, §6.9 and its
-> models). The stored history sits behind `PolarisPowerpacStore` (`coordinator/store.py`), still version 1.1. Where
+> models). The stored history sits behind `PolarisPowerpacStore` (`coordinator/store.py`), version 1.2 (1.1 plus optional
+> `cover_url` and `estimates`; 1.1 data loads unchanged). Where
 > older text below says the library tracks, estimates or counts, read `tracking/`.
 
 > **For the agent building the integration.** This document is the hand-off from
@@ -56,16 +57,16 @@
 
 ## 1. Project status and where things are
 
-| Item                                | Location / state                                                                                                                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Library source                      | [apaperclip/aiopolaris_powerpac](https://github.com/apaperclip/aiopolaris_powerpac); in the dev container at `/workspaces/aiopolaris_powerpac` ([`LIBRARY_WORKSPACE.md`](LIBRARY_WORKSPACE.md))   |
-| Library tests                       | `script/library check` in the dev container, or `uv run pytest --cov` in the library                                                                                                              |
-| Library version                     | `0.11.0`, a client only; published on PyPI from tag `v0.11.0` and pinned here (§11)                                                                                                               |
-| Tracking                            | `custom_components/polaris_powerpac/tracking/`, tests in `tests/tracking/`; the stored-data compatibility test is `tests/test_storage_compat.py`                                                  |
-| Integration                         | This repository. All planned features are built; released as `0.2.0-beta.2` (pre-release)                                                                                                         |
-| Trying it without a card            | `script/demo-catalog`, a fake catalog of made-up books for the development instance                                                                                                               |
-| User run instructions               | the library's `RUN_LOCALLY.md` (CLI with a real card in a throwaway container)                                                                                                                    |
-| Real (scrubbed) dumps from the user | the library's git-ignored `fixtures/`; contains the user's reading list. **Do not copy into any repo.** Anonymised versions are in `tests/fixtures/` there and in `tests/tracking/fixtures/` here |
+| Item                                | Location / state                                                                                                                                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Library source                      | [apaperclip/aiopolaris_powerpac](https://github.com/apaperclip/aiopolaris_powerpac); in the dev container at `/workspaces/aiopolaris_powerpac` ([`LIBRARY_WORKSPACE.md`](LIBRARY_WORKSPACE.md))                        |
+| Library tests                       | `script/library check` in the dev container, or `uv run pytest --cov` in the library                                                                                                                                   |
+| Library version                     | `0.11.0`, a client only; published on PyPI from tag `v0.11.0` and pinned here (§11)                                                                                                                                    |
+| Tracking                            | `custom_components/polaris_powerpac/tracking/`, tests in `tests/tracking/`; the stored-data compatibility test is `tests/test_storage_compat.py`                                                                       |
+| Integration                         | This repository. `0.2.0` released; `0.3.0-beta.1` (pre-release) adds covers, the book timeline, owning library, Next due skipping overdue books, estimates after 3 days and the estimates log with its accuracy sensor |
+| Trying it without a card            | `script/demo-catalog`, a fake catalog of made-up books for the development instance                                                                                                                                    |
+| User run instructions               | the library's `RUN_LOCALLY.md` (CLI with a real card in a throwaway container)                                                                                                                                         |
+| Real (scrubbed) dumps from the user | the library's git-ignored `fixtures/`; contains the user's reading list. **Do not copy into any repo.** Anonymised versions are in `tests/fixtures/` there and in `tests/tracking/fixtures/` here                      |
 
 ---
 
@@ -724,19 +725,20 @@ configuration_url=<catalog base url>)`.
 
 **Summary sensors (recommended)** from `summary()`:
 
-| Key                     | Value                                                                                                                               | Device class / unit / state class                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `checked_out`           | int; `entity_id` = status sensors of `checked_out(today)` (incl. overdue)                                                           | – / – / measurement                                                         |
-| `overdue`               | int; `entity_id` = status sensors of those with `state == overdue`                                                                  | measurement                                                                 |
-| `requests_waiting`      | int; `entity_id` = status sensors of `requested(today)` with `state in WAITING_STATES` (waiting, copy found, in transit, suspended) | measurement                                                                 |
-| `requests_ready`        | int; `entity_id` = status sensors of `requested(today)` with `state == ready`                                                       | measurement                                                                 |
-| `next_due_date`         | date                                                                                                                                | `date` (attributes: title, can_renew, renewals_left)                        |
-| `next_ready_estimate`   | date                                                                                                                                | `date` (attributes: title, position, method, earliest, latest, copy counts) |
-| `avg_wait_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                |
-| `avg_kept_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                |
-| `on_time_percent`       | float                                                                                                                               | `%`, measurement                                                            |
-| `books_returned`        | int                                                                                                                                 | `total_increasing` (careful if prune lowers it → prefer `measurement`)      |
-| `last_successful_check` | datetime of the last check that loaded (**decided**); attributes: `scope` (full / requests), `last_full_check`                      | `timestamp`, `EntityCategory.DIAGNOSTIC`                                    |
+| Key                     | Value                                                                                                                               | Device class / unit / state class                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `checked_out`           | int; `entity_id` = status sensors of `checked_out(today)` (incl. overdue)                                                           | – / – / measurement                                                                                  |
+| `overdue`               | int; `entity_id` = status sensors of those with `state == overdue`                                                                  | measurement                                                                                          |
+| `requests_waiting`      | int; `entity_id` = status sensors of `requested(today)` with `state in WAITING_STATES` (waiting, copy found, in transit, suspended) | measurement                                                                                          |
+| `requests_ready`        | int; `entity_id` = status sensors of `requested(today)` with `state == ready`                                                       | measurement                                                                                          |
+| `next_due_date`         | date: earliest due date **not yet passed** (overdue books are under `overdue`); `entity_id` = the books due then                    | `date` (attributes: title, can_renew, renewals_left of the first)                                    |
+| `next_ready_estimate`   | date; `entity_id` = the waiting requests expected then                                                                              | `date` (attributes: title, position, method, earliest, latest, copy counts)                          |
+| `avg_wait_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                                         |
+| `avg_kept_days`         | float                                                                                                                               | `duration`, `d`, measurement                                                                         |
+| `on_time_percent`       | float                                                                                                                               | `%`, measurement                                                                                     |
+| `estimate_error_days`   | float: mean absolute error of each request's first estimate, requests ready in the last 180 days (`estimate_accuracy()`, §6.7)      | `duration`, `d`, measurement (attributes: measured, bias, within range %, week-out error, by method) |
+| `books_returned`        | int                                                                                                                                 | `total_increasing` (careful if prune lowers it → prefer `measurement`)                               |
+| `last_successful_check` | datetime of the last check that loaded (**decided**); attributes: `scope` (full / requests), `last_full_check`                      | `timestamp`, `EntityCategory.DIAGNOSTIC`                                                             |
 
 Rule for the four `entity_id` lists: **the sensor's state must equal their
 length** (tested). They keep the order of `checked_out()` / `requested()`, and
@@ -761,8 +763,12 @@ midnight rebuild turns the sensor on without a check.
   present (None when not applicable): author, checkout_date, due_date,
   renewals_left, can_renew, loaning_branch, placed_date, position, queue_length,
   pickup_location, estimated_ready /_earliest / _latest, copies_on_shelf,
-  copies_checked_out, ready_on, pickup_by, returned_on, and `blocks_checkouts_on`
-  (due date + the blocking limit; None when the option is off or the book is not on loan).
+  copies_checked_out, ready_on, pickup_by, returned_on, `owning_library`, and `blocks_checkouts_on`
+  (due date + the blocking limit; None when the option is off or the book is not on loan). Plus, left out of the
+  recorder: `timeline` (every step: on, kind, status, text) and `estimate_history` (the request's logged estimates).
+- Picture: the catalog's cover, served through Home Assistant at `/api/polaris_powerpac/cover/<entry>/<book>` with a
+  per-setup token (`utils/covers.py`): fetched once, the 64 most recent kept in memory, Syndetics in its large size,
+  a blank stand-in or 404 means no picture.
 - No estimated-ready sensor (decided); the estimate is in the To-do list,
   calendar and the book's own status sensor.
 - Create for open journeys; when a journey finishes, remove the entity from the

@@ -7,5 +7,9 @@
     "repository": "polaris_powerpac_library",
     "author": "apaperclip"
   },
-  "skipped": ["readme-seals"]
+  "skipped": [
+    "readme-seals",
+    "built-on-topic",
+    "user-docs-mapping"
+  ]
 }

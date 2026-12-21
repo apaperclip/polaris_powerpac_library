@@ -21,7 +21,7 @@ custom_components/polaris_powerpac/
 ├── tracking/                # The card's history; never imports homeassistant
 │   ├── tracker.py           # Tracker, Journey, events, to_dict/from_dict (the stored format)
 │   ├── projection.py        # Estimated ready dates
-│   ├── metrics.py           # summary(): counts, averages, next dates
+│   ├── metrics.py           # summary(): counts, averages, next dates; estimate_accuracy()
 │   └── check.py             # run_check(): which catalog pages one check reads
 ├── config_flow_handler/     # Setup, reauth, reconfigure, options
 │   ├── config_flow.py, options_flow.py
@@ -29,7 +29,8 @@ custom_components/polaris_powerpac/
 │   └── validators/          # credentials.py (one login), sanitizers.py (status label meanings)
 ├── entity/base.py           # PolarisPowerpacEntity
 ├── entity_utils/registry.py # Keeps the count sensors' entity_id lists in step with the book sensors
-├── utils/                   # blocking.py (checkouts blocked), titles.py (To-do and calendar titles)
+├── utils/                   # blocking.py (checkouts blocked), titles.py (To-do and calendar titles), covers.py
+│                            # (book covers served through Home Assistant: the address, the cache, the HTTP view)
 ├── sensor/                  # summary.py, book_status.py, last_check.py, checkouts_blocked.py, entity.py
 ├── binary_sensor/           # checkouts_blocked.py
 ├── calendar/                # books.py: the Books and Book stages calendars
@@ -70,8 +71,16 @@ rule on demand.
 **Directory:** `tracking/`
 
 Turns what each check read into each book's journey — request, copy found, ready, loan, renewals, return — with
-estimated ready dates, metrics and events. Plain Python with no Home Assistant imports, tested in `tests/tracking/`;
-`Tracker.to_dict()` is the stored format, pinned by `tests/test_storage_compat.py`.
+estimated ready dates, metrics and events. Each check also logs every open request's estimate when it changes, so
+`estimate_accuracy()` can measure them once the book is ready. Plain Python with no Home Assistant imports, tested in
+`tests/tracking/`; `Tracker.to_dict()` is the stored format (1.2), pinned by `tests/test_storage_compat.py`.
+
+### Book covers
+
+`utils/covers.py` registers one HTTP view in `async_setup()`. A book sensor's picture is an address on Home Assistant
+itself carrying the card's per-setup token; the view fetches the cover from the address the catalog's list gave, keeps
+the most recently used ones in memory and serves only a loaded card's own books, so the browser never contacts the
+cover service and covers load on any port, a phone and remote access.
 
 ### The library
 

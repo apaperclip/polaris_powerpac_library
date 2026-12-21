@@ -20,11 +20,12 @@ public libraries run (web addresses like `…/polaris/…aspx`).
   date, or its estimated ready date.
 - **Calendars**: every book's journey from request to return, as one entry per book (**Books**) or one entry per
   stage (**Book stages**).
-- **A sensor per book** with its status (`⏳ Waiting`, `📬 Ready for pickup`, `📖 Checked out`, …) and its dates:
-  due date, renewals left, position in line, estimated ready date, pick-up-by date.
+- **A sensor per book** with its status (`⏳ Waiting`, `📬 Ready for pickup`, `📖 Checked out`, …), its dates (due
+  date, renewals left, position in line, estimated ready date, pick-up-by date), its cover as its picture, and its
+  whole journey with the catalog's dates.
 - **Summary sensors**: books checked out, overdue, waiting and ready for pickup, the next due date and the next
-  estimated ready date, and how long requests usually take.
-- **Estimated ready dates** for requests, learned from how fast your place in line moves.
+  estimated ready date with the books they belong to, and how long requests usually take.
+- **Estimated ready dates** for requests, from how fast your place in line moves, and how accurate they turned out.
 - **Checkouts blocked warning** for libraries that block a card once a book is overdue for a set number of days.
 - **Events and logbook entries** for automations: a request became ready, a book was renewed, a book is due soon.
 - **Gentle on the library's website**: three checks a day, one page at a time, never retried after a refused login.

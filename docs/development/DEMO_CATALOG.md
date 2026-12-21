@@ -46,6 +46,9 @@ eight requests share one journey at staggered points — two waiting in line, on
 ready, two just picked up and one returned — and around them a book overdue, one due tomorrow, one paused, one renewed
 and then returned and borrowed again, one never collected, and ended requests (cancelled, expired) that come and go.
 
+Each made-up book also gets a plain drawn cover (a coloured board with its title), so the book sensors show pictures
+as they would with a real catalog's covers.
+
 To move it on, run a check: **Developer tools → Actions → Polaris PowerPAC Library: Check library now**, or wait for
 the scheduled ones. What has happened is kept in `.local/demo-catalog.state.json`, so stopping and starting the demo
 keeps it; `--reset` starts over.

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.3-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.2-beta.1...v0.3.3-beta.1) (2026-12-22)
+
+
+### 🎉 What's new
+
+* **sensor:** fill a book's copy counts at every stage; place in line… ([#41](https://github.com/apaperclip/polaris_powerpac_library/issues/41)) ([1f42cd1](https://github.com/apaperclip/polaris_powerpac_library/commit/1f42cd1e250ac0ea2130a97f3536cc3caf7819e6))
+
+
+### 🐛 Fixed
+
+* read the pick-up date of requests held "through" a date ([#40](https://github.com/apaperclip/polaris_powerpac_library/issues/40)) ([3822d40](https://github.com/apaperclip/polaris_powerpac_library/commit/3822d40acd81df4c1d0ee950d9645a35cae951b7))
+
 ## [0.3.2-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.1-beta.1...v0.3.2-beta.1) (2026-12-22)
 
 

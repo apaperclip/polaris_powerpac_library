@@ -102,6 +102,61 @@ automation:
 
 ## Dashboard cards
 
+### The books view
+
+The integration brings its own dashboard view: what needs you, the counts, every book on loan and on the way, the
+selected book's cover and journey, and what is coming up. It uses Home Assistant's own cards only, so nothing else
+needs installing, and new books appear in it by themselves.
+
+You can add it as a dashboard of its own, or as one tab in a dashboard you already have.
+
+#### As a dashboard of its own
+
+1. Go to **Settings** → **Dashboards** and select **Add dashboard**.
+2. Choose **New dashboard from scratch**, give it a title such as `Books`, and select **Create**.
+3. Open the new dashboard from the sidebar and select the pencil (**Edit dashboard**).
+4. Open the three-dot menu and select **Raw configuration editor**.
+5. Replace everything in the editor with the lines below, then select **Save** and close the editor.
+
+```yaml
+strategy:
+  type: custom:polaris-powerpac
+```
+
+The dashboard gets one tab per library card. It is not edited card by card: it always shows the current books.
+
+#### As a tab in a dashboard you already have
+
+1. Open the dashboard and select the pencil (**Edit dashboard**).
+2. Open the three-dot menu and select **Raw configuration editor**.
+3. At the end of the `views:` list, add the lines below — indented like the other views, each starting with `- title:`
+   — then select **Save** and close the editor.
+
+```yaml
+- title: Books
+  path: books
+  icon: mdi:bookshelf
+  strategy:
+    type: custom:polaris-powerpac
+```
+
+With several library cards the tab shows the first one. To choose, add `device_id:` under `strategy:`; the ID is the
+last part of the address when you open the card's device page under **Settings** → **Devices & services**:
+
+```yaml
+strategy:
+  type: custom:polaris-powerpac
+  device_id: 0123456789abcdef0123456789abcdef
+```
+
+#### Using it
+
+- **Tap a book** in any list to show its cover and journey beside the list; **hold it** for all its details.
+- The page address then ends in the book's entity ID (`#sensor.…`), so a bookmark or a shared link opens the same
+  book, and each browser tab or screen keeps its own choice.
+- On screens narrower than a tablet, the stage track above the lists is hidden.
+- After an update of the integration, reload the page once if the view looks unchanged.
+
 ### Books and calendars
 
 ```yaml

@@ -161,6 +161,8 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)
+- `frontend/` — the dashboard view strategy's JavaScript, served by `utils/frontend.py`; native cards only, no build
+  step (Source: docs/development/decisions/20261222-dashboard-view-strategy.md)
 - `logic/` — data model and computation, without `homeassistant` (only when the integration computes); here that
   package is `tracking/`
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.0-beta.1...v0.3.1-beta.1) (2026-12-22)
+
+
+### 🎉 What's new
+
+* **frontend:** ship the books dashboard as a strategy ([#36](https://github.com/apaperclip/polaris_powerpac_library/issues/36)) ([4655808](https://github.com/apaperclip/polaris_powerpac_library/commit/465580875a5d35957234b49094e5aee73f8eed61))
+
 ## [0.3.0-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.2.0...v0.3.0-beta.1) (2026-12-20)
 
 

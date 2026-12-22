@@ -20,6 +20,7 @@ from .coordinator.base import async_delete_issues
 from .data import PolarisPowerpacData
 from .service_actions import async_setup_services
 from .utils.covers import PolarisPowerpacCoverView
+from .utils.frontend import async_register_frontend
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -38,7 +39,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """
-    Register the service actions and the book covers' address.
+    Register the service actions, the book covers' address and the dashboard strategy.
 
     Returns:
         True once they are registered.
@@ -46,6 +47,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """
     async_setup_services(hass)
     hass.http.register_view(PolarisPowerpacCoverView())
+    await async_register_frontend(hass)
     return True
 
 

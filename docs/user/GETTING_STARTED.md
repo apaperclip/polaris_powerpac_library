@@ -70,6 +70,7 @@ One device per card, with:
 - Turn on the **Books** or **Book stages** calendar in the sidebar's **Calendar**.
 - If your library renamed a request status, set **Status label meanings** in the card's options — see
   [CONFIGURATION.md](./CONFIGURATION.md).
+- Add the books view as a dashboard or a tab — [The books view](./EXAMPLES.md#the-books-view).
 - Ideas for notifications and dashboards: [EXAMPLES.md](./EXAMPLES.md).
 
 ## Troubleshooting

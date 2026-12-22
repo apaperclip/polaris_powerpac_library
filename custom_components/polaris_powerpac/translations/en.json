@@ -328,6 +328,9 @@
           "copies_checked_out": {
             "name": "Copies checked out"
           },
+          "copies_owned": {
+            "name": "Copies owned"
+          },
           "ready_on": {
             "name": "Ready since"
           },

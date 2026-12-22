@@ -42,6 +42,7 @@ ATTRIBUTES = (
     "estimated_latest",
     "copies_on_shelf",
     "copies_checked_out",
+    "copies_owned",
     "ready_on",
     "pickup_by",
     "returned_on",

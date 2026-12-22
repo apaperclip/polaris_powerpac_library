@@ -133,3 +133,56 @@ def test_recently_finished_and_views_move():
     finished = [(j.title, j.state.value) for j in t.recently_finished(day(24))]
     assert ("Late book", "returned") in finished and ("Found copy", "cancelled") in finished
     assert t.recently_finished(day(24), days=5) == [j for j in t.recently_finished(day(24)) if j.end >= day(19)]
+
+
+def test_place_in_line_only_while_in_line():
+    """The catalog keeps a request's old place in line once a copy is found; the row drops it."""
+    t = Tracker()
+    holds = [
+        hold("Waiting", "20", "r20", HoldStatus.ACTIVE, "Requested", 10, 24),
+        hold("Paused", "21", "r21", HoldStatus.INACTIVE, "Suspended", 4, 9),
+        hold("Found", "22", "r22", HoldStatus.PENDING, "Active", 1, 1),
+        hold("Shipped", "23", "r23", HoldStatus.IN_TRANSIT, "Transferred", 1, 1),
+        hold("Ready", "24", "r24", HoldStatus.READY, "Held", 12, 30, pickup_by=day(7)),
+    ]
+    t.update(Account([], holds), day(0))
+    rows = {j.title: j.as_row() for j in t.requested(day(0))}
+    assert {k: (r["position"], r["queue_length"]) for k, r in rows.items()} == {
+        "Waiting": (10, 24),
+        "Paused": (4, 9),
+        "Found": (None, None),
+        "Shipped": (None, None),
+        "Ready": (None, None),
+    }
+
+
+def test_counts_come_from_the_per_copy_list_while_waiting_and_the_title_search_after():
+    """Waiting: the request's queue and the per-copy list. Afterwards: the title's counts; checked out is unknown."""
+    t = Tracker()
+    titles = {
+        "30": TitleInfo(bib_id="30", copies_owned=5, copies_available=2, current_requests=0),
+        "31": TitleInfo(
+            bib_id="31",
+            copies_owned=9,
+            copies_available=1,
+            current_requests=7,
+            copies=CopyCounts(total=9, available=0, checked_out=8, held=1),
+        ),
+    }
+    waiting = hold("Waiting", "31", "r31", HoldStatus.ACTIVE, "Requested", 3, 6)
+    t.update(Account([co("Borrowed", "30", day(14))], [waiting]), day(0), titles=titles)
+    keys = ("position", "queue_length", "copies_owned", "copies_on_shelf", "copies_checked_out")
+    loan = t.checked_out(day(0))[0].as_row()
+    assert tuple(loan[k] for k in keys) == (None, 0, 5, 2, None)
+    request = t.requested(day(0))[0].as_row()
+    assert tuple(request[k] for k in keys) == (3, 6, 9, 0, 8)
+
+    found = hold("Waiting", "31", "r31", HoldStatus.PENDING, "Active", 1, 1)
+    titles["31"] = TitleInfo(bib_id="31", copies_owned=9, copies_available=0, current_requests=6)
+    t.update(Account([co("Borrowed", "30", day(14))], [found]), day(1), titles=titles)
+    request = t.requested(day(1))[0].as_row()
+    assert tuple(request[k] for k in keys) == (None, 6, 9, 0, None)
+
+    paused = hold("Waiting", "31", "r31", HoldStatus.INACTIVE, "Suspended")
+    t.update(Account([co("Borrowed", "30", day(14))], [paused]), day(2), titles=titles)
+    assert tuple(t.requested(day(2))[0].as_row()[k] for k in keys) == (None, 6, 9, 0, None)

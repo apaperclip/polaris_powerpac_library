@@ -269,6 +269,9 @@ class Event:
 # --------------------------------------------------------------------------- #
 
 
+_IN_LINE = frozenset({HoldStatus.ACTIVE.value, HoldStatus.INACTIVE.value})
+
+
 def _jsonable(v: Any) -> Any:
     if isinstance(v, date):
         return v.isoformat()
@@ -476,7 +479,11 @@ class Journey:
         today = self.as_of or date.today()  # noqa: DTZ011 - journeys from a Tracker always carry as_of
         loan, r, p = self.loan, self.request, self.projection
         days_until_due = (loan.due_date - today).days if loan and loan.due_date else None
-        counts = r.copy_counts if r else None
+        # A place in line means something only while the request waits in it (or is paused there); the per-copy
+        # list is read only while it waits, so outside that the title search's counts stand in.
+        in_line = r is not None and r.is_open and r.status in _IN_LINE
+        counts = r.copy_counts if r and r.is_open and r.status == HoldStatus.ACTIVE.value else None
+        title_counts = loan or r
         row: dict[str, Any] = _jsonable(
             {
                 "id": self.id,
@@ -506,8 +513,12 @@ class Journey:
                 "placed_date": r.placed_date if r else None,
                 "status_text": _label(r.status_text, r.status) if r else None,
                 "status_date": r.status_date if r else None,
-                "position": r.queue_position if r and r.is_open else None,
-                "queue_length": r.queue_length if r and r.is_open else None,
+                "position": r.queue_position if r and in_line else None,
+                "queue_length": r.queue_length
+                if r and in_line and r.queue_length is not None
+                else title_counts.current_requests
+                if title_counts
+                else None,
                 "pickup_location": r.pickup_location if r else None,
                 "pickup_by": r.pickup_by if r and r.is_open else None,
                 "ready_on": r.ready_on if r else None,
@@ -519,9 +530,14 @@ class Journey:
                 "estimated_latest": p.latest if p else None,
                 "estimate_method": p.method.value if p else None,
                 # title-level counts (live)
-                "copies_on_shelf": counts.get("available") if counts else None,
+                "copies_on_shelf": counts.get("available")
+                if counts
+                else title_counts.copies_available
+                if title_counts
+                else None,
                 "copies_checked_out": counts.get("checked_out") if counts else None,
-                "current_requests": (loan.current_requests if loan else r.current_requests if r else None),
+                "copies_owned": title_counts.copies_owned if title_counts else None,
+                "current_requests": title_counts.current_requests if title_counts else None,
             }
         )
         return row

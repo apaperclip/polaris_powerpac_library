@@ -202,8 +202,9 @@ removed before version 1.0.
 plus `📖 Checked out`, `⚠️ Overdue` and `✅ Returned`) and carries its details as dates, never countdowns: author,
 catalog record number, checked out on and at, the library that owns the copy, due date, renewals left and whether it
 can be renewed, requested on,
-position in line and people in line, pickup location, estimated ready date with earliest and latest, copies on the
-shelf and checked out (while waiting in line), ready since, pick up by, returned on, the day it blocks checkouts
+position in line (while waiting or paused in line), people in line (the request's queue while in line, otherwise
+everyone waiting for the title), pickup location, estimated ready date with earliest and latest, copies owned and on
+the shelf, copies checked out (while waiting in line), ready since, pick up by, returned on, the day it blocks checkouts
 (with the blocking option on), and its timeline: every step with the catalog's date (shown live, not kept in
 history). When the catalog's lists show a cover, the sensor shows it as its picture: Home Assistant fetches it and
 serves it itself, so your browser never contacts the cover service. It is removed the day after the book is returned

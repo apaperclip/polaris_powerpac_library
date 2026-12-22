@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.1-beta.1...v0.3.2-beta.1) (2026-12-22)
+
+
+### 🐛 Fixed
+
+* read the pick-up date of requests held "through" a date ([#38](https://github.com/apaperclip/polaris_powerpac_library/issues/38)) ([3259d76](https://github.com/apaperclip/polaris_powerpac_library/commit/3259d761ece8fe19bb5173abba4946b4cf57fdb2))
+
 ## [0.3.1-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.0-beta.1...v0.3.1-beta.1) (2026-12-22)
 
 

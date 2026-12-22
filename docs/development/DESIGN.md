@@ -29,7 +29,7 @@
 
 - Build a custom integration `custom_components/polaris_powerpac/` (domain
   **`polaris_powerpac`**, display name **"Polaris PowerPAC Library"**).
-- Scraping and parsing live in the library `aiopolaris_powerpac` (PyPI `aiopolaris-powerpac` 0.11.0, repo
+- Scraping and parsing live in the library `aiopolaris_powerpac` (PyPI `aiopolaris-powerpac` 0.11.1, repo
   [apaperclip/aiopolaris_powerpac](https://github.com/apaperclip/aiopolaris_powerpac), 100% branch coverage, mypy
   strict). Lifecycle tracking, estimates and metrics live in this integration's `tracking/` package (100% branch
   coverage). **The integration must not scrape or parse HTML itself.**
@@ -61,7 +61,7 @@
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Library source                      | [apaperclip/aiopolaris_powerpac](https://github.com/apaperclip/aiopolaris_powerpac); in the dev container at `/workspaces/aiopolaris_powerpac` ([`LIBRARY_WORKSPACE.md`](LIBRARY_WORKSPACE.md))                        |
 | Library tests                       | `script/library check` in the dev container, or `uv run pytest --cov` in the library                                                                                                                                   |
-| Library version                     | `0.11.0`, a client only; published on PyPI from tag `v0.11.0` and pinned here (§11)                                                                                                                                    |
+| Library version                     | `0.11.1`, a client only; published on PyPI from tag `v0.11.1` and pinned here (§11)                                                                                                                                    |
 | Tracking                            | `custom_components/polaris_powerpac/tracking/`, tests in `tests/tracking/`; the stored-data compatibility test is `tests/test_storage_compat.py`                                                                       |
 | Integration                         | This repository. `0.2.0` released; `0.3.0-beta.1` (pre-release) adds covers, the book timeline, owning library, Next due skipping overdue books, estimates after 3 days and the estimates log with its accuracy sensor |
 | Trying it without a card            | `script/demo-catalog`, a fake catalog of made-up books for the development instance                                                                                                                                    |
@@ -245,7 +245,7 @@ No row positions or session values ⇒ safe identities across checks.
 
 ## 6. Library and tracking API reference
 
-§6.1, §6.2 and §6.9 are the library: import them from `aiopolaris_powerpac` (0.11.0; Python ≥ 3.12; dependencies
+§6.1, §6.2 and §6.9 are the library: import them from `aiopolaris_powerpac` (0.11.1; Python ≥ 3.12; dependencies
 `aiohttp>=3.9`, `beautifulsoup4>=4.12`; ships `py.typed`; mypy strict). §6.3–6.8 are this integration's
 `tracking/` package: import them from `custom_components.polaris_powerpac.tracking`; it never imports Home Assistant.
 
@@ -478,7 +478,7 @@ The blueprint's example platforms (binary_sensor, button, fan, number, select, s
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "<repo url>/issues",
-  "requirements": ["aiopolaris-powerpac==0.11.0"],
+  "requirements": ["aiopolaris-powerpac==0.11.1"],
   "version": "0.1.0"
 }
 ```

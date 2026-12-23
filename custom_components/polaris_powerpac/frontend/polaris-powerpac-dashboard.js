@@ -229,6 +229,8 @@ export function track(m, b) {
 
 // Name, date and note each on a line of their own; the date and note sit under the name, past the icon.
 const DETAIL_INDENT = "&nbsp;".repeat(9);
+// After a connector, the rest of the way to the name.
+const CONNECTOR_GAP = "&nbsp;".repeat(3) + "&#8202;";
 
 function journeyMarkdown(stages) {
   const solid = (k) => ["done", "current", "ended"].includes(k);
@@ -243,11 +245,12 @@ function journeyMarkdown(stages) {
       else if (st.kind === "skipped") [label, details] = [`<font color="#bdbdbd">~~${st.label}~~</font>`, []];
       else if (st.kind === "ahead") [label, details] = [grey(st.label), details.filter(Boolean).map(grey)];
       const next = stages[i + 1];
-      const link = next
-        ? `\n<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;${solid(st.kind) && solid(next.kind) ? "│" : "┆"}</font>\n`
-        : "\n";
-      const lines = details.filter(Boolean).map((text) => `\n${DETAIL_INDENT}${text}`);
-      return `${ic} ${label}${lines.join("")}${link}`;
+      // The connector to the next stage runs past this stage's date and note too.
+      const line = next
+        ? `<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;${solid(st.kind) && solid(next.kind) ? "│" : "┆"}</font>`
+        : "";
+      const lines = details.filter(Boolean).map((text) => `\n${line ? line + CONNECTOR_GAP : DETAIL_INDENT}${text}`);
+      return `${ic} ${label}${lines.join("")}${line ? `\n${line}\n` : "\n"}`;
     })
     .join("");
 }

@@ -233,7 +233,9 @@ const DETAIL_INDENT = "&nbsp;".repeat(9);
 const CONNECTOR_GAP = "&nbsp;".repeat(3) + "&#8202;";
 
 function journeyMarkdown(stages) {
-  const solid = (k) => ["done", "current", "ended"].includes(k);
+  // Solid from the first stage down to where the book is now, dashed after it, like the italics of what lies ahead.
+  const now = stages.findIndex((st) => st.kind === "current" || st.kind === "ended");
+  const reached = now >= 0 ? now : stages.findLastIndex((st) => st.kind === "done");
   const grey = (text) => `<font color="#9e9e9e">*${text}*</font>`;
   return stages
     .map((st, i) => {
@@ -246,9 +248,7 @@ function journeyMarkdown(stages) {
       else if (st.kind === "ahead") [label, details] = [grey(st.label), details.filter(Boolean).map(grey)];
       const next = stages[i + 1];
       // The connector to the next stage runs past this stage's date and note too.
-      const line = next
-        ? `<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;${solid(st.kind) && solid(next.kind) ? "│" : "┆"}</font>`
-        : "";
+      const line = next ? `<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;${i < reached ? "│" : "┆"}</font>` : "";
       const lines = details.filter(Boolean).map((text) => `\n${line ? line + CONNECTOR_GAP : DETAIL_INDENT}${text}`);
       return `${ic} ${label}${lines.join("")}${line ? `\n${line}\n` : "\n"}`;
     })

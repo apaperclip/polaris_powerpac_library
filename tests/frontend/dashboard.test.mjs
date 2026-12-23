@@ -249,6 +249,11 @@ test("the dashboard strategy without a library card says so", () => {
   assert.match(views[0].cards[0].content, /No Polaris PowerPAC library card/);
 });
 
+// The vertical journey's Markdown, and the connector drawn beside a stage's date and note.
+const journeyOf = (m) => PARTS.pane(m)[1].cards.at(-1).content;
+const DASHED = '<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;┆</font>';
+const GAP = "&nbsp;&nbsp;&nbsp;&#8202;";
+
 test("the journey underlines the current stage and puts its date on the next line", () => {
   const ready = book("r", "ready", {
     entity_picture: "/cover.jpg",
@@ -258,8 +263,8 @@ test("the journey underlines the current stage and puts its date on the next lin
     ],
   });
   const m = model(fakeHass([ready]), {}, { hash: ready.entity_id, now: NOW });
-  const journey = JSON.stringify(PARTS.pane(m)).match(/"content":"([^"\\]|\\.)*"/)[0];
-  assert.match(journey, /<font color=\\"#4caf50\\"><u>\*\*Ready\*\*<\/u><\/font>\\n(&nbsp;){9}Dec 14/);
+  const journey = journeyOf(m);
+  assert.ok(journey.includes(`<font color="#4caf50"><u>**Ready**</u></font>\n${DASHED}${GAP}Dec 14\n`));
   assert.doesNotMatch(journey, /●/);
 });
 
@@ -275,8 +280,8 @@ test("each journey stage shows its name, date and note on lines of their own", (
   const m = model(fakeHass([borrowed]), {}, { hash: borrowed.entity_id, now: NOW });
   const due = track(m, borrowed).find((s) => s.label === "Due");
   assert.deepEqual([due.kind, due.date, due.note], ["ahead", "Jan 3", "2 renewals left"]);
-  const markdown = JSON.parse(`{${JSON.stringify(PARTS.pane(m)).match(/"content":"(?:[^"\\]|\\.)*"/)[0]}}`).content;
-  const pad = "&nbsp;".repeat(9);
+  const markdown = journeyOf(m);
+  const pad = DASHED + GAP;
   assert.ok(
     markdown.includes(
       `<font color="#9e9e9e">*Due*</font>\n${pad}<font color="#9e9e9e">*Jan 3*</font>\n${pad}<font color="#9e9e9e">*2 renewals left*</font>`

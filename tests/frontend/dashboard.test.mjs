@@ -248,3 +248,17 @@ test("the dashboard strategy without a library card says so", () => {
   const { views } = generateDashboard({}, { entities: {}, states: {}, devices: {}, config: { time_zone: "UTC" } });
   assert.match(views[0].cards[0].content, /No Polaris PowerPAC library card/);
 });
+
+test("the journey underlines the current stage instead of adding a dot", () => {
+  const ready = book("r", "ready", {
+    entity_picture: "/cover.jpg",
+    timeline: [
+      { on: "2026-12-01", kind: "requested" },
+      { on: "2026-12-14", kind: "ready" },
+    ],
+  });
+  const m = model(fakeHass([ready]), {}, { hash: ready.entity_id, now: NOW });
+  const journey = JSON.stringify(PARTS.pane(m)).match(/"content":"([^"\\]|\\.)*"/)[0];
+  assert.match(journey, /<font color=\\"#4caf50\\"><u>\*\*Ready\*\*<\/u><\/font> Dec 14/);
+  assert.doesNotMatch(journey, /●/);
+});

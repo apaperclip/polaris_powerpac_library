@@ -231,7 +231,7 @@ function journeyMarkdown(stages) {
     .map((st, i) => {
       const ic = `<font color="${HEX[st.color]}"><ha-icon icon="${st.icon}"></ha-icon></font>`;
       let name;
-      if (st.kind === "current") name = `**${st.label}** ${st.date} <font color="${HEX[st.color]}">●</font>`;
+      if (st.kind === "current") name = `<font color="${HEX[st.color]}"><u>**${st.label}**</u></font> ${st.date}`;
       else if (st.kind === "done") name = `${st.label} ${st.date}`;
       else if (st.kind === "ended") name = `<font color="#f44336">**${st.label}**</font> ${st.date}`;
       else if (st.kind === "skipped") name = `<font color="#bdbdbd">~~${st.label}~~</font>`;

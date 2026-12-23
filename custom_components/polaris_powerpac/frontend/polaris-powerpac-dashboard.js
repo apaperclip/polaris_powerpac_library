@@ -60,6 +60,7 @@ const today = (hass, now) =>
 const fmt = (d, o) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...o }).format(new Date(utc(d)));
 const nice = (d) => fmt(d, { weekday: "short", month: "short", day: "numeric" }).replace(",", "");
 const sd = (d) => fmt(d, { month: "short", day: "numeric" });
+const longDate = (d) => fmt(d, { month: "long", day: "numeric", year: "numeric" });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // ── the model: everything a part needs, read from the registry and the states ──
@@ -74,8 +75,12 @@ export function model(
   const ents = mine.filter((e) => e.device_id === deviceId);
   const device = (hass.devices || {})[deviceId] || {};
   const devName = device.name_by_user || device.name || "";
+  const entryId = device.primary_config_entry || (device.config_entries || [])[0];
   const summary = {};
-  for (const e of ents) if (e.translation_key !== "book_status") summary[e.translation_key] = e.entity_id;
+  // Sensors only: the To-do lists share translation keys with them (a "checked_out" list and a "checked_out" count).
+  for (const e of ents)
+    if (e.entity_id.startsWith("sensor.") && e.translation_key !== "book_status")
+      summary[e.translation_key] = e.entity_id;
   const books = ents
     .filter((e) => e.translation_key === "book_status")
     .map((e) => hass.states[e.entity_id])
@@ -102,7 +107,7 @@ export function model(
     const name = b.attributes.friendly_name || b.entity_id;
     return devName && name.startsWith(devName + " ") ? name.slice(devName.length + 1) : name;
   };
-  return { hass, deviceId, summary, books, out, ready, waiting, requests, book, short, days, rel };
+  return { hass, deviceId, entryId, summary, books, out, ready, waiting, requests, book, short, days, rel };
 }
 
 const bar = (pos, total) => {
@@ -131,6 +136,15 @@ export const caption = (m, b) => {
   if (b.state === "in_transit") return a.estimated_ready ? `On its way ~${sd(a.estimated_ready)}` : "On its way";
   if (b.state === "waiting")
     return (a.position ? `#${a.position}` : "Waiting") + (a.estimated_ready ? ` ~${sd(a.estimated_ready)}` : "");
+  return STAGE_LABEL[b.state] || STATE_LABEL[b.state] || b.state;
+};
+// The shelf's small covers: only the date that matters, or the place in line or stage when there is none.
+export const shelfCaption = (b) => {
+  const a = b.attributes;
+  if (["checked_out", "overdue"].includes(b.state) && a.due_date) return sd(a.due_date);
+  if (b.state === "ready") return a.pickup_by ? sd(a.pickup_by) : STAGE_LABEL.ready;
+  if (a.estimated_ready) return `~${sd(a.estimated_ready)}`;
+  if (b.state === "waiting" && a.position) return `#${a.position}`;
   return STAGE_LABEL[b.state] || STATE_LABEL[b.state] || b.state;
 };
 const reqLine = (m, b) => {
@@ -165,6 +179,7 @@ function line(m, o) {
   if (o.badge_icon) Object.assign(base, { badge_icon: o.badge_icon, badge_color: o.badge_color });
   if (o.vertical) base.vertical = true;
   if (o.multiline) base.multiline_secondary = true;
+  if (o.end) base.end = o.end;
   if (!o.entity) delete base.entity;
   return { type: "custom:polaris-powerpac-row", ...base };
 }
@@ -323,52 +338,218 @@ export const PARTS = {
     ];
   },
 
-  list(m) {
-    const sel = (b) => ({
+  // `list:` names one layout, or several shown one after the other, e.g. [shelf, tiles].
+  list(m, config = {}) {
+    const layouts = [].concat(config.list ?? "rows");
+    if (layouts.length > 1 || layouts[0] !== "rows")
+      return layouts.flatMap((layout) => (layout === "rows" ? PARTS.list(m) : (PARTS[layout] || PARTS.list)(m)));
+    // Short dates ("Dec 27") leave the title more room; the sensors keep their ISO dates.
+    const row = (b, text) => ({
+      type: "custom:polaris-powerpac-list-row",
+      entity: b.entity_id,
+      name: (m.book && m.book.entity_id === b.entity_id ? "▶ " : "") + m.short(b),
+      text,
       tap_action: { action: "navigate", navigation_path: `#${b.entity_id}` },
       hold_action: { action: "more-info" },
     });
-    const mark = (b) => (m.book && m.book.entity_id === b.entity_id ? "▶ " : "");
     const rows = [];
     if (m.ready.length || m.out.length) rows.push({ type: "section", label: "At home and ready" });
     for (const b of [...m.ready, ...m.out]) {
       const a = b.attributes;
-      rows.push(
-        b.state === "ready"
-          ? {
-              type: "attribute",
-              entity: b.entity_id,
-              attribute: "pickup_by",
-              name: mark(b) + m.short(b),
-              prefix: "📬 by ",
-              format: "date",
-              ...sel(b),
-            }
-          : {
-              type: "attribute",
-              entity: b.entity_id,
-              attribute: "due_date",
-              name: mark(b) + m.short(b),
-              prefix: m.days(a.due_date) <= 3 ? "⚠️ " : "",
-              format: "date",
-              ...sel(b),
-            }
-      );
+      if (b.state === "ready") rows.push(row(b, a.pickup_by ? `📬 by ${sd(a.pickup_by)}` : "📬 ready"));
+      else rows.push(row(b, `${m.days(a.due_date) <= 3 ? "⚠️ " : ""}${sd(a.due_date)}`));
     }
     if (m.requests.length) rows.push({ type: "section", label: "On the way" });
     for (const b of m.requests) {
       const a = b.attributes;
-      const [attribute, prefix] = a.estimated_ready
-        ? ["estimated_ready", "~"]
-        : a.position
-          ? ["position", "#"]
-          : ["placed_date", b.state === "suspended" ? "⏸ requested " : "requested "];
-      const row = { type: "attribute", entity: b.entity_id, attribute, name: mark(b) + m.short(b), prefix, ...sel(b) };
-      if (attribute !== "position") row.format = "date";
-      rows.push(row);
+      const requested = `${b.state === "suspended" ? "⏸ requested" : "requested"}${a.placed_date ? ` ${sd(a.placed_date)}` : ""}`;
+      rows.push(row(b, a.estimated_ready ? `~${sd(a.estimated_ready)}` : a.position ? `#${a.position}` : requested));
     }
     if (!rows.length) return [{ type: "markdown", content: "No books checked out or requested." }];
     return [{ type: "entities", state_color: false, entities: rows }];
+  },
+
+  // The same two lists as tile-look cards: cover with a stage badge, title, status, and the date on the right.
+  tiles(m) {
+    const tile = (b, color, secondary, end) =>
+      line(m, {
+        entity: b.entity_id,
+        tap: "select",
+        primary: (m.book && m.book.entity_id === b.entity_id ? "▶ " : "") + m.short(b),
+        secondary,
+        end,
+        picture: b.attributes.entity_picture,
+        icon: STAGE_ICON[b.state] || "mdi:book-open-variant",
+        color,
+        badge_icon: STAGE_ICON[b.state] || (b.state === "overdue" ? "mdi:alert-circle" : "mdi:book-open-variant"),
+        badge_color: color,
+      });
+    const heading = (text, icon) => ({ type: "heading", heading: text, heading_style: "subtitle", icon });
+    const cards = [];
+    if (m.ready.length || m.out.length) cards.push(heading("At home and ready", "mdi:bookshelf"));
+    for (const b of m.ready) {
+      const by = b.attributes.pickup_by;
+      cards.push(tile(b, "green", STATE_LABEL.ready, by ? `📬 by ${longDate(by)}` : "📬 ready"));
+    }
+    for (const b of m.out) {
+      const a = b.attributes;
+      const status = `${STATE_LABEL[b.state] || b.state} · ${renewalNote(a)}`;
+      cards.push(tile(b, loanColor(m, b), status, `${m.days(a.due_date) <= 3 ? "⚠️ " : ""}${longDate(a.due_date)}`));
+    }
+    if (m.requests.length) cards.push(heading("On the way", "mdi:truck-delivery"));
+    for (const b of m.requests) {
+      const a = b.attributes;
+      const status =
+        b.state === "waiting" && a.position
+          ? `${STATE_LABEL.waiting} · #${a.position} of ${a.queue_length}`
+          : STATE_LABEL[b.state] || b.state;
+      const requested = `${b.state === "suspended" ? "⏸ requested" : "requested"}${a.placed_date ? ` ${longDate(a.placed_date)}` : ""}`;
+      cards.push(
+        tile(b, REQ_COLOR[b.state] || "grey", status, a.estimated_ready ? `~${longDate(a.estimated_ready)}` : requested)
+      );
+    }
+    return cards.length ? cards : [{ type: "markdown", content: "No books checked out or requested." }];
+  },
+
+  // The two lists as shelves of covers, captioned like the large cover; a book without a cover gets its stage icon.
+  shelf(m) {
+    const select = (b) => ({
+      tap_action: { action: "navigate", navigation_path: `#${b.entity_id}` },
+      hold_action: { action: "more-info" },
+    });
+    const cover = (b) => {
+      const name = shelfCaption(b); // no ▶: it would not fit, and the pane beside it names the selected book
+      if (!b.attributes.entity_picture)
+        return line(m, {
+          entity: b.entity_id,
+          tap: "select",
+          primary: m.short(b),
+          secondary: name,
+          icon: STAGE_ICON[b.state] || "mdi:book-open-variant",
+          color: REQ_COLOR[b.state] || loanColor(m, b),
+          vertical: true,
+        });
+      return {
+        type: "custom:polaris-powerpac-cover",
+        entity: b.entity_id,
+        image: b.attributes.entity_picture,
+        title: m.short(b),
+        caption: name,
+        ...select(b),
+      };
+    };
+    const shelf = (heading, icon, books) =>
+      books.length
+        ? [
+            { type: "heading", heading, heading_style: "subtitle", icon },
+            { type: "grid", columns: 5, square: false, cards: books.map(cover) },
+          ]
+        : [];
+    const cards = [
+      ...shelf("At home and ready", "mdi:bookshelf", [...m.ready, ...m.out]),
+      ...shelf("On the way", "mdi:truck-delivery", m.requests),
+    ];
+    return cards.length ? cards : [{ type: "markdown", content: "No books checked out or requested." }];
+  },
+
+  // The counts and the two "next" cards, for a dashboard of its own; the strategy lays these out in its own grid.
+  summary(m, config = {}) {
+    const tile = (key, name, color, icon) =>
+      m.summary[key] && { type: "tile", entity: m.summary[key], name, color, ...(icon ? { icon } : {}) };
+    const next = (key, heading, icon, color) =>
+      m.summary[key] && {
+        type: "vertical-stack",
+        cards: [
+          {
+            type: "heading",
+            heading,
+            heading_style: "subtitle",
+            icon,
+            badges: [
+              {
+                type: "entity",
+                entity: m.summary[key],
+                show_icon: false,
+                show_state: true,
+                color,
+                tap_action: { action: "more-info" },
+              },
+            ],
+          },
+          { type: "custom:polaris-powerpac-section", part: "next", device_id: m.deviceId, sensor: key, icon, color },
+        ],
+      };
+    const counts = [
+      tile("checked_out", "At home", "blue", "mdi:book-open-variant"),
+      tile("requests_waiting", "On the way", "purple", "mdi:timer-sand"),
+      tile("requests_ready", "Ready to pick up", "green"),
+      tile("overdue", "Overdue", "red"),
+    ].filter(Boolean);
+    const nexts = [
+      next("next_due_date", "Next due", "mdi:calendar-clock", "amber"),
+      next("next_ready_estimate", "Next to arrive", "mdi:calendar-question", "teal"),
+    ].filter(Boolean);
+    return [
+      { type: "grid", columns: config.columns || 2, square: false, cards: counts },
+      { type: "grid", columns: 2, square: false, cards: nexts },
+    ].filter((g) => g.cards.length);
+  },
+
+  // How the card's borrowing went: returns, punctuality, time kept and waited, and books over the last 30 days.
+  reading(m) {
+    const tile = (key, name, icon, color) =>
+      m.summary[key] && { type: "tile", entity: m.summary[key], name, icon, color };
+    const tiles = [
+      tile("books_returned", "Books returned", "mdi:book-check", "indigo"),
+      tile("on_time_percent", "Returned on time", "mdi:calendar-check", "green"),
+      tile("avg_kept_days", "Average time kept", "mdi:book-clock", "blue"),
+      tile("avg_wait_days", "Average wait", "mdi:timer-sand", "purple"),
+    ].filter(Boolean);
+    const series = [
+      m.summary.checked_out && { entity: m.summary.checked_out, name: "At home" },
+      m.summary.requests_waiting && { entity: m.summary.requests_waiting, name: "On the way" },
+    ].filter(Boolean);
+    return [
+      { type: "heading", heading: "My reading", icon: "mdi:chart-line" },
+      ...(tiles.length ? [{ type: "grid", columns: 2, square: false, cards: tiles }] : []),
+      ...(series.length
+        ? [
+            {
+              type: "statistics-graph",
+              title: "Books over time",
+              entities: series,
+              stat_types: ["max"],
+              chart_type: "line",
+              period: "day",
+              days_to_show: 30,
+            },
+          ]
+        : []),
+    ];
+  },
+
+  // When the catalog was last read; tapping asks for a check now.
+  check(m) {
+    const sensor = m.summary.last_successful_check;
+    if (!sensor) return [];
+    return [
+      { type: "heading", heading: "Library card", heading_style: "subtitle" },
+      {
+        type: "tile",
+        entity: sensor,
+        name: "Last check — tap to check now",
+        icon: "mdi:refresh",
+        color: "grey",
+        tap_action: m.entryId
+          ? {
+              action: "perform-action",
+              perform_action: "polaris_powerpac.refresh_data",
+              data: { config_entry_id: m.entryId },
+              confirmation: { text: "Check the library now?" },
+            }
+          : { action: "more-info" },
+      },
+    ];
   },
 
   pane(m) {
@@ -599,8 +780,8 @@ class PolarisPowerpacRow extends Element {
     }
   }
 
-  _render() {
-    const c = this._config;
+  // A shadow root, and tap and hold (half a second) on the whole card.
+  _root() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
       let timer;
@@ -616,6 +797,12 @@ class PolarisPowerpacRow extends Element {
       this.addEventListener("pointerleave", () => clearTimeout(timer));
       this.addEventListener("click", () => !held && this._act(this._config.tap_action || {}));
     }
+    return this.shadowRoot;
+  }
+
+  _render() {
+    const c = this._config;
+    this._root();
     const color = c.color ? `var(--${c.color}-color, ${c.color})` : "var(--state-icon-color)";
     const clickable = (c.tap_action || {}).action !== "none";
     const esc = (s) =>
@@ -640,8 +827,10 @@ class PolarisPowerpacRow extends Element {
         .badge { position:absolute; top:-3px; right:-3px; width:16px; height:16px; border-radius:50%; display:flex;
           align-items:center; justify-content:center; color:#fff; }
         .badge ha-icon { --mdc-icon-size:11px; }
-        .text { min-width:0; }
-        .p { font-weight:500; font-size:14px; color:var(--primary-text-color); }
+        .text { min-width:0; flex:1; }
+        .p { font-weight:500; font-size:14px; color:var(--primary-text-color); white-space:nowrap; overflow:hidden;
+          text-overflow:ellipsis; }
+        .end { flex:none; font-size:13px; color:var(--primary-text-color); white-space:nowrap; }
         .s { font-size:12px; color:var(--secondary-text-color); white-space:${c.multiline_secondary ? "normal" : "nowrap"};
           overflow:hidden; text-overflow:ellipsis; }
         .vertical .p, .vertical .s { white-space:nowrap; }
@@ -649,6 +838,7 @@ class PolarisPowerpacRow extends Element {
       <ha-card class="${c.vertical ? "vertical" : ""}">
         ${bare ? "" : `<div class="art">${art}${badge}</div>`}
         <div class="text"><div class="p">${esc(c.primary)}</div>${c.secondary ? `<div class="s">${esc(c.secondary)}</div>` : ""}</div>
+        ${c.end ? `<div class="end">${esc(c.end)}</div>` : ""}
       </ha-card>`;
   }
 }
@@ -669,7 +859,12 @@ export function generateDashboard(config, hass) {
       title: cards.length > 1 ? name(id) : "Books",
       path: i ? `card-${i + 1}` : "books",
       icon: "mdi:bookshelf",
-      strategy: { type: "custom:polaris-powerpac", device_id: id },
+      strategy: {
+        type: "custom:polaris-powerpac",
+        device_id: id,
+        ...(config.list ? { list: config.list } : {}),
+        ...(config.shelf ? { shelf: config.shelf } : {}),
+      },
     })),
   };
 }
@@ -680,7 +875,9 @@ export function generateView(config, hass) {
     config.device_id || (mine.find((e) => e.translation_key === "checked_out") || mine[0] || {}).device_id;
   if (!deviceId)
     return { type: "panel", cards: [{ type: "markdown", content: "No Polaris PowerPAC library card is set up." }] };
-  const id = (key) => (mine.find((e) => e.device_id === deviceId && e.translation_key === key) || {}).entity_id;
+  const id = (key) =>
+    (mine.find((e) => e.device_id === deviceId && e.translation_key === key && e.entity_id.startsWith("sensor.")) || {})
+      .entity_id;
   const part = (name, extra = {}) => ({
     type: "custom:polaris-powerpac-section",
     part: name,
@@ -745,14 +942,68 @@ export function generateView(config, hass) {
         column_span: 3,
         cards: [part("track", { visibility: [{ condition: "screen", media_query: "(min-width: 768px)" }] })],
       },
-      { type: "grid", cards: [part("list")] },
-      { type: "grid", cards: [part("pane")] },
+      { type: "grid", cards: [part("list", config.list ? { list: config.list } : {})] },
+      { type: "grid", cards: [part("pane"), ...(config.shelf === "below_detail" ? [part("shelf")] : [])] },
       { type: "grid", cards: [{ type: "heading", heading: "Coming up", icon: "mdi:calendar-clock" }, part("coming")] },
     ],
   };
 }
 
-if (globalThis.customElements && !customElements.get("polaris-powerpac-section")) {
-  customElements.define("polaris-powerpac-section", PolarisPowerpacSection);
+// ── a small cover with its date on a see-through bar, sized for a shelf of five ──
+class PolarisPowerpacCover extends PolarisPowerpacRow {
+  getCardSize() {
+    return 2;
+  }
+
+  _render() {
+    const c = this._config;
+    const esc = (t) =>
+      String(t ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+    this._root().innerHTML = `
+      <style>
+        ha-card { position:relative; overflow:hidden; aspect-ratio:2 / 3; cursor:pointer; }
+        img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .caption { position:absolute; left:0; right:0; bottom:0; padding:3px 2px; text-align:center; color:#fff;
+          background:rgba(0, 0, 0, 0.45); font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden;
+          text-overflow:ellipsis; }
+      </style>
+      <ha-card><img src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy"><div class="caption">${esc(c.caption)}</div></ha-card>`;
+  }
+}
+
+// ── one list row: Home Assistant's own entity row with a short text on the right ──
+class PolarisPowerpacListRow extends Element {
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    if (!this._row) {
+      this.attachShadow({ mode: "open" });
+      const style = document.createElement("style");
+      style.textContent = ".text { text-align: end; white-space: nowrap; margin-inline-start: 8px; }";
+      this._row = document.createElement("hui-generic-entity-row");
+      this._text = document.createElement("div");
+      this._text.className = "text";
+      this._row.append(this._text);
+      this.shadowRoot.append(style, this._row);
+    }
+    this._row.hass = this._hass;
+    this._row.config = this._config;
+    this._text.textContent = this._config.text;
+  }
+}
+
+if (globalThis.customElements && !customElements.get("polaris-powerpac-section-impl")) {
+  customElements.define("polaris-powerpac-section-impl", PolarisPowerpacSection);
   customElements.define("polaris-powerpac-row", PolarisPowerpacRow);
+  customElements.define("polaris-powerpac-list-row", PolarisPowerpacListRow);
+  customElements.define("polaris-powerpac-cover", PolarisPowerpacCover);
 }

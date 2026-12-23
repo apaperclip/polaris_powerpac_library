@@ -25,9 +25,9 @@ public libraries run (web addresses like `…/polaris/…aspx`).
   whole journey with the catalog's dates.
 - **Summary sensors**: books checked out, overdue, waiting and ready for pickup, the next due date and the next
   estimated ready date with the books they belong to, and how long requests usually take.
-- **A books dashboard view** with one line of YAML: what needs you, every book on loan and on the way, a book's cover
-  and journey, and what is coming up, using only Home Assistant's own cards — see
-  [the books view](docs/user/EXAMPLES.md#the-books-view).
+- **A books dashboard view** with one line of YAML: what needs you, every book on loan and on the way as rows, tiles
+  or a shelf of covers, a book's cover and journey, and what is coming up, using only Home Assistant's own cards; each
+  part is also a card of its own to place anywhere — see [the books view](docs/user/EXAMPLES.md#the-books-view).
 - **Estimated ready dates** for requests, from how fast your place in line moves, and how accurate they turned out.
 - **Checkouts blocked warning** for libraries that block a card once a book is overdue for a set number of days.
 - **Events and logbook entries** for automations: a request became ready, a book was renewed, a book is due soon.

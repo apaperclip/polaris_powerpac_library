@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.9-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.8-beta.1...v0.3.9-beta.1) (2026-12-23)
+
+
+### 🎉 What's new
+
+* **frontend:** book layouts and the books view's parts as cards of t… ([#55](https://github.com/apaperclip/polaris_powerpac_library/issues/55)) ([69b4087](https://github.com/apaperclip/polaris_powerpac_library/commit/69b40876958807dfda6965593e43261900ea98f6))
+
+
+### 🐛 Fixed
+
+* **frontend:** address the dashboard files by a fingerprint of their … ([#54](https://github.com/apaperclip/polaris_powerpac_library/issues/54)) ([77e2478](https://github.com/apaperclip/polaris_powerpac_library/commit/77e2478a527276713a2093ab2f9d61a658a6d99b))
+
 ## [0.3.8-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.7-beta.1...v0.3.8-beta.1) (2026-12-23)
 
 

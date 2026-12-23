@@ -149,6 +149,54 @@ strategy:
   device_id: 0123456789abcdef0123456789abcdef
 ```
 
+#### Choosing the layout
+
+Two options under `strategy:` change how the books are shown; they work for a whole dashboard and for one tab alike.
+
+`list:` sets how the books at home and on the way are listed:
+
+| Value            | Shows each book as                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| left out         | a compact row: cover, title and a short date ("📬 by Dec 30", "⚠️ Dec 24", "~Dec 25", "#2")                                                                   |
+| `tiles`          | a tile: cover with a coloured stage badge, title, a status line ("Checked out · 2 renewals left", "Waiting in line · #1 of 5") and the full date on the right |
+| `shelf`          | its cover, five to a row, with the date on the cover                                                                                                          |
+| `[shelf, tiles]` | several layouts, one after the other                                                                                                                          |
+
+`shelf: below_detail` adds the covers as a card of their own under the selected book's cover and journey.
+
+```yaml
+strategy:
+  type: custom:polaris-powerpac
+  list: tiles
+  shelf: below_detail
+```
+
+#### The parts as cards of their own
+
+Every part of the books view is also a card you can place, move and combine on any dashboard, next to your own
+cards. In the dashboard editor, **Add card** offers it as **Polaris PowerPAC books**; in YAML, `part:` says which part
+it shows:
+
+```yaml
+type: custom:polaris-powerpac-section
+part: shelf
+```
+
+| `part:`                  | Shows                                                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `summary`                | the counts (at home, on the way, ready, overdue) and the next due and next to arrive books; `columns: 4` puts the four counts in one row |
+| `attention`              | what needs you: books ready to pick up, and books due within three days or overdue                                                       |
+| `list`, `tiles`, `shelf` | the books at home and on the way, as in the layouts above                                                                                |
+| `pane`                   | the selected book's title, author, cover and journey                                                                                     |
+| `track`                  | the selected book's seven stages in a row; best full width; to hide it on phones, give the card a screen visibility condition            |
+| `coming`                 | what is coming up, day by day                                                                                                            |
+| `reading`                | books returned, returned on time, average time kept and waited, and books over the last 30 days                                          |
+| `check`                  | when the catalog was last checked; tap it to check now                                                                                   |
+
+The cards find the library card's sensors themselves; with several library cards they show the first, and
+`device_id:` chooses another, as for the view. They share the selected book: tapping a book in one card shows it in
+the `pane` and `track` cards on the same page.
+
 #### Using it
 
 - **Tap a book** in any list to show its cover and journey beside the list; **hold it** for all its details.

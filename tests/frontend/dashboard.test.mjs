@@ -38,6 +38,13 @@ function fakeHass(books, { extraDevice = false } = {}) {
   add("sensor.demo_card_next_estimated_ready_date", "next_ready_estimate");
   for (const b of books) add(b.entity_id, "book_status", "d1", b);
   if (extraDevice) add("sensor.other_card_x", "book_status", "d2", book("x", "ready"));
+  // The integration's To-do list shares the "checked_out" key with the count sensor, and comes first.
+  entities["todo.demo_card_checked_out"] = {
+    entity_id: "todo.demo_card_checked_out",
+    platform: "polaris_powerpac",
+    translation_key: "checked_out",
+    device_id: "d1",
+  };
   entities["light.kitchen"] = { entity_id: "light.kitchen", platform: "hue", device_id: "d9" };
   return {
     entities,
@@ -108,18 +115,18 @@ test("the cover caption is plain words, without emojis", () => {
   for (const b of m.books) assert.doesNotMatch(caption(m, b), /\p{Extended_Pictographic}/u);
 });
 
-test("the list marks the selected book and keeps its emoji prefixes", () => {
+test("the list marks the selected book and shows short dates with its emoji prefixes", () => {
   const m = model(fakeHass(SHELF), {}, { hash: "sensor.demo_card_soon", now: NOW });
   const [card] = PARTS.list(m);
   const row = (id) => card.entities.find((r) => r.entity === `sensor.demo_card_${id}`);
+  assert.equal(row("soon").type, "custom:polaris-powerpac-list-row");
   assert.equal(row("soon").name, "▶ soon");
-  assert.equal(row("soon").prefix, "⚠️ ");
-  assert.equal(row("later").prefix, "");
-  assert.equal(row("pickup").prefix, "📬 by ");
-  assert.equal(row("paused").prefix, "⏸ requested ");
-  assert.equal(row("first").attribute, "estimated_ready");
-  assert.equal(row("second").attribute, "position");
+  assert.deepEqual(
+    ["soon", "later", "late", "pickup", "moving", "first", "second", "paused"].map((id) => row(id).text),
+    ["⚠️ Dec 22", "Jan 10", "⚠️ Dec 18", "📬 by Dec 27", "~Dec 23", "~Dec 30", "#2", "⏸ requested Dec 6"]
+  );
   assert.deepEqual(row("soon").tap_action, { action: "navigate", navigation_path: "#sensor.demo_card_soon" });
+  assert.deepEqual(row("soon").hold_action, { action: "more-info" });
 });
 
 test("next due names its first book, marks more, and shows no icon", () => {
@@ -316,4 +323,178 @@ test("the journey's line is solid down to where the book is now and dashed after
     ],
   });
   assert.deepEqual(connectors(returned), ["solid", "solid", "solid", "solid", "solid", "solid"]);
+});
+
+test("with list: tiles the two lists are tile cards with a status line and the long date on the right", () => {
+  const m = model(fakeHass(SHELF), {}, { hash: "sensor.demo_card_soon", now: NOW });
+  const cards = PARTS.list(m, { list: "tiles" });
+  assert.deepEqual(
+    cards.filter((c) => c.type === "heading").map((c) => c.heading),
+    ["At home and ready", "On the way"]
+  );
+  const tile = (id) => cards.find((c) => c.entity === `sensor.demo_card_${id}`);
+  assert.equal(tile("soon").type, "custom:polaris-powerpac-row");
+  assert.deepEqual(
+    ["pickup", "late", "soon", "later", "moving", "first", "paused"].map((id) => tile(id).badge_color),
+    ["green", "red", "amber", "blue", "cyan", "purple", "grey"]
+  );
+  assert.deepEqual(
+    ["pickup", "late", "soon", "later", "moving", "first", "second", "paused"].map((id) => [
+      tile(id).secondary,
+      tile(id).end,
+    ]),
+    [
+      ["Ready for pickup", "📬 by December 27, 2026"],
+      ["Overdue · can’t renew", "⚠️ December 18, 2026"],
+      ["Checked out · 1 renewal left", "⚠️ December 22, 2026"],
+      ["Checked out · 2 renewals left", "January 10, 2027"],
+      ["On its way", "~December 23, 2026"],
+      ["Waiting in line · #1 of 4", "~December 30, 2026"],
+      ["Waiting in line · #2 of 4", "requested"],
+      ["Paused", "⏸ requested December 6, 2026"],
+    ]
+  );
+  assert.equal(tile("soon").primary, "▶ soon");
+  assert.deepEqual(tile("soon").tap_action, { action: "navigate", navigation_path: "#sensor.demo_card_soon" });
+  const view = generateView({ list: "tiles" }, fakeHass(SHELF));
+  assert.ok(
+    JSON.stringify(view).includes('"part":"list","device_id":"d1","grid_options":{"columns":"full"},"list":"tiles"')
+  );
+});
+
+test("with list: shelf the books are covers on two shelves that select the book", () => {
+  const covered = SHELF.map((b) => ({ ...b, attributes: { ...b.attributes, entity_picture: `/c/${b.entity_id}` } }));
+  covered[0] = SHELF[0]; // "later" has no cover
+  const m = model(fakeHass(covered), {}, { hash: "sensor.demo_card_soon", now: NOW });
+  const cards = PARTS.list(m, { list: "shelf" });
+  assert.deepEqual(
+    cards.filter((c) => c.type === "heading").map((c) => c.heading),
+    ["At home and ready", "On the way"]
+  );
+  const [home, way] = cards.filter((c) => c.type === "grid");
+  assert.equal(home.columns, 5);
+  const cover = (id) => [...home.cards, ...way.cards].find((c) => c.entity === `sensor.demo_card_${id}`);
+  assert.deepEqual(
+    home.cards.map((c) => c.entity.replace("sensor.demo_card_", "")),
+    ["pickup", "late", "soon", "later"]
+  );
+  assert.deepEqual(
+    way.cards.map((c) => c.entity.replace("sensor.demo_card_", "")),
+    ["moving", "first", "second", "paused"]
+  );
+  assert.equal(cover("soon").type, "custom:polaris-powerpac-cover");
+  assert.equal(cover("soon").image, "/c/sensor.demo_card_soon");
+  assert.deepEqual(
+    ["soon", "pickup", "late", "moving", "first", "second", "paused"].map((id) => cover(id).caption),
+    ["Dec 22", "Dec 27", "Dec 18", "~Dec 23", "~Dec 30", "#2", "Paused"]
+  );
+  assert.deepEqual(cover("soon").tap_action, { action: "navigate", navigation_path: "#sensor.demo_card_soon" });
+  assert.deepEqual(cover("soon").hold_action, { action: "more-info" });
+  assert.equal(cover("later").type, "custom:polaris-powerpac-row"); // no cover: its stage icon instead
+  assert.equal(cover("later").secondary, "Jan 10");
+});
+
+test("list: takes several layouts, shown one after the other", () => {
+  const m = model(fakeHass(SHELF), {}, { now: NOW });
+  const both = PARTS.list(m, { list: ["shelf", "tiles"] });
+  const types = both.map((c) => c.type);
+  assert.deepEqual(
+    both.filter((c) => c.type === "heading").map((c) => c.heading),
+    ["At home and ready", "On the way", "At home and ready", "On the way"]
+  );
+  assert.ok(types.indexOf("grid") < types.indexOf("custom:polaris-powerpac-row")); // covers first, then tiles
+  assert.equal(PARTS.list(m, { list: ["rows"] })[0].type, "entities");
+  const view = generateView({ list: ["shelf", "tiles"] }, fakeHass(SHELF));
+  assert.ok(JSON.stringify(view).includes('"list":["shelf","tiles"]'));
+});
+
+test("shelf: below_detail puts the shelf in a card of its own under the book detail", () => {
+  const parts = (view) => view.sections.map((s) => s.cards.filter((c) => c.part).map((c) => c.part));
+  const view = generateView({ list: "tiles", shelf: "below_detail" }, fakeHass(SHELF));
+  const sections = parts(view);
+  assert.ok(sections.some((p) => p.join() === "pane,shelf"));
+  assert.ok(sections.some((p) => p.join() === "list"));
+  assert.ok(
+    !parts(generateView({}, fakeHass(SHELF)))
+      .flat()
+      .includes("shelf")
+  );
+  const m = model(fakeHass(SHELF), {}, { now: NOW });
+  assert.deepEqual(
+    PARTS.shelf(m)
+      .filter((c) => c.type === "heading")
+      .map((c) => c.heading),
+    ["At home and ready", "On the way"]
+  );
+});
+
+test("the summary part finds the card's count and next sensors itself", () => {
+  const m = model(fakeHass(SHELF), {}, { now: NOW });
+  const [counts, nexts] = PARTS.summary(m);
+  assert.equal(counts.columns, 2);
+  assert.equal(PARTS.summary(m, { columns: 4 })[0].columns, 4);
+  assert.deepEqual(
+    counts.cards.map((c) => [c.entity, c.name]),
+    [
+      ["sensor.demo_card_checked_out", "At home"],
+      ["sensor.demo_card_requests_waiting", "On the way"],
+      ["sensor.demo_card_requests_ready", "Ready to pick up"],
+      ["sensor.demo_card_overdue", "Overdue"],
+    ]
+  );
+  assert.deepEqual(
+    nexts.cards.map((s) => [s.cards[0].heading, s.cards[0].badges[0].entity, s.cards[1].part, s.cards[1].sensor]),
+    [
+      ["Next due", "sensor.demo_card_next_due_date", "next", "next_due_date"],
+      ["Next to arrive", "sensor.demo_card_next_estimated_ready_date", "next", "next_ready_estimate"],
+    ]
+  );
+});
+
+test("the reading and check parts find the card's sensors and its config entry", () => {
+  const hass = fakeHass(SHELF);
+  for (const [key, id] of [
+    ["books_returned", "sensor.demo_card_books_returned"],
+    ["on_time_percent", "sensor.demo_card_returned_on_time"],
+    ["avg_kept_days", "sensor.demo_card_average_time_kept"],
+    ["avg_wait_days", "sensor.demo_card_average_wait"],
+    ["last_successful_check", "sensor.demo_card_last_successful_check"],
+  ])
+    hass.entities[id] = { entity_id: id, platform: "polaris_powerpac", translation_key: key, device_id: "d1" };
+  hass.devices.d1.primary_config_entry = "entry1";
+  const m = model(hass, {}, { now: NOW });
+  const [heading, tiles, graph] = PARTS.reading(m);
+  assert.equal(heading.heading, "My reading");
+  assert.deepEqual(
+    tiles.cards.map((c) => c.name),
+    ["Books returned", "Returned on time", "Average time kept", "Average wait"]
+  );
+  assert.deepEqual(
+    graph.entities.map((e) => e.entity),
+    ["sensor.demo_card_checked_out", "sensor.demo_card_requests_waiting"]
+  );
+  const [, tile] = PARTS.check(m);
+  assert.equal(tile.entity, "sensor.demo_card_last_successful_check");
+  assert.deepEqual(tile.tap_action.data, { config_entry_id: "entry1" });
+  assert.equal(tile.tap_action.perform_action, "polaris_powerpac.refresh_data");
+});
+
+test("the counts come from the sensors, never the To-do list sharing their key, in either order", () => {
+  const last = fakeHass(SHELF); // the To-do list is registered after the sensor
+  assert.equal(model(last, {}, { now: NOW }).summary.checked_out, "sensor.demo_card_checked_out");
+  const first = fakeHass(SHELF);
+  first.entities = { "todo.demo_card_checked_out": first.entities["todo.demo_card_checked_out"], ...first.entities };
+  const tile = generateView({}, first).sections[1].cards.find((c) => c.type === "tile" && c.name === "At home");
+  assert.equal(tile.entity, "sensor.demo_card_checked_out");
+  assert.equal(model(first, {}, { now: NOW }).summary.checked_out, "sensor.demo_card_checked_out");
+});
+
+test("the dashboard strategy passes its layout options on to every tab", () => {
+  const { views } = generateDashboard({ list: "tiles", shelf: "below_detail" }, fakeHass(SHELF));
+  assert.deepEqual(views[0].strategy, {
+    type: "custom:polaris-powerpac",
+    device_id: "d1",
+    list: "tiles",
+    shelf: "below_detail",
+  });
 });

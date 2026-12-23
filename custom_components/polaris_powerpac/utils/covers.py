@@ -35,6 +35,8 @@ CACHE_SIZE = 64
 MAX_BYTES = 2_000_000
 FETCH_TIMEOUT = aiohttp.ClientTimeout(total=15)
 BROWSER_CACHE = "private, max-age=86400"
+# Raised when browsers must drop covers they kept: 2 after covers were served cut off at their first part.
+ADDRESS_VERSION = 2
 
 # Syndetics names its sizes SC, MC and LC (small, medium, large) at the end of the address.
 _SYNDETICS_SIZE = re.compile(r"/[SML]C\.(gif|jpg|png)$", re.IGNORECASE)
@@ -129,7 +131,7 @@ def cover_picture(hass: HomeAssistant, entry: PolarisPowerpacConfigEntry, journe
     source = cover_source(journey.cover_url)
     if source is None or cover_cache(hass).known_missing(source):
         return None
-    version = hashlib.sha256(source.encode()).hexdigest()[:12]
+    version = hashlib.sha256(f"{ADDRESS_VERSION}:{source}".encode()).hexdigest()[:12]
     return f"{COVER_PATH}/{entry.entry_id}/{journey.id}?token={entry.runtime_data.cover_token}&v={version}"
 
 
@@ -149,7 +151,7 @@ async def _fetch(hass: HomeAssistant, url: str) -> Cover | None:
             if response.status != HTTPStatus.OK or not content_type.startswith("image/"):
                 LOGGER.debug("Cover %s answered %s %s", url, response.status, content_type)
                 return None
-            body = await response.content.read(MAX_BYTES + 1)
+            body = await response.read()
     except (aiohttp.ClientError, TimeoutError) as err:
         LOGGER.debug("Cover %s could not be fetched: %s", url, err)
         return None

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.6-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.5-beta.1...v0.3.6-beta.1) (2026-12-23)
+
+
+### 🎉 What's new
+
+* **frontend:** show each journey stage's name, date and note on sepa… ([#48](https://github.com/apaperclip/polaris_powerpac_library/issues/48)) ([2a06c56](https://github.com/apaperclip/polaris_powerpac_library/commit/2a06c569915ec80b96ca426b50d64c6d28626960))
+
 ## [0.3.5-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.4-beta.1...v0.3.5-beta.1) (2026-12-23)
 
 

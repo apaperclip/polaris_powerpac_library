@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.5-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.4-beta.1...v0.3.5-beta.1) (2026-12-23)
+
+
+### 🎉 What's new
+
+* **frontend:** put each journey stage's date on the line below its name ([#46](https://github.com/apaperclip/polaris_powerpac_library/issues/46)) ([fd11211](https://github.com/apaperclip/polaris_powerpac_library/commit/fd11211dd328591d60402bd62319b0bace074773))
+
+
+### 🐛 Fixed
+
+* **sensor:** keep the whole book cover, not only its first part ([#45](https://github.com/apaperclip/polaris_powerpac_library/issues/45)) ([f9e215a](https://github.com/apaperclip/polaris_powerpac_library/commit/f9e215a402959009851628974bb4582fc175edcf))
+
 ## [0.3.4-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.3-beta.1...v0.3.4-beta.1) (2026-12-23)
 
 

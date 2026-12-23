@@ -289,3 +289,31 @@ test("each journey stage shows its name, date and note on lines of their own", (
   );
   assert.ok(markdown.includes(`<u>**Checked out**</u></font>\n${pad}Dec 20\n`));
 });
+
+test("the journey's line is solid down to where the book is now and dashed after it", () => {
+  const connectors = (b) => {
+    const m = model(fakeHass([b]), {}, { hash: b.entity_id, now: NOW });
+    return journeyOf(m)
+      .split("\n")
+      .filter((l) => /^<font color="#bdbdbd">(&nbsp;){3}[│┆]<\/font>$/.test(l))
+      .map((l) => (l.includes("│") ? "solid" : "dashed"));
+  };
+  const offTheShelf = book("s", "checked_out", {
+    entity_picture: "/cover.jpg",
+    checkout_date: "2026-12-20",
+    due_date: "2027-01-03",
+    timeline: [{ on: "2026-12-20", kind: "checked_out" }],
+  });
+  assert.deepEqual(connectors(offTheShelf), ["solid", "solid", "solid", "solid", "dashed", "dashed"]);
+  const returned = book("t", "returned", {
+    entity_picture: "/cover.jpg",
+    checkout_date: "2026-12-01",
+    due_date: "2026-12-15",
+    returned_on: "2026-12-10",
+    timeline: [
+      { on: "2026-12-01", kind: "checked_out" },
+      { on: "2026-12-10", kind: "returned" },
+    ],
+  });
+  assert.deepEqual(connectors(returned), ["solid", "solid", "solid", "solid", "solid", "solid"]);
+});

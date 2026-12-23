@@ -1,16 +1,20 @@
 """Tests for book covers: the source address, the cache, and serving them through Home Assistant."""
 
+import asyncio
 from datetime import date, datetime, timedelta
 from http import HTTPStatus
 from typing import Any
+from unittest.mock import Mock
 
+from aiohttp.streams import StreamReader
 from aiopolaris_powerpac import Account
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.polaris_powerpac.const import DOMAIN
+from custom_components.polaris_powerpac.utils import covers
 from custom_components.polaris_powerpac.utils.covers import Cover, CoverCache, cover_source, is_placeholder
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -229,3 +233,49 @@ async def test_a_cover_the_service_does_not_have_is_not_found(
     assert (await client.get(picture)).status == HTTPStatus.NOT_FOUND
     assert (await client.get(picture)).status == HTTPStatus.NOT_FOUND
     assert aioclient_mock.call_count == 1
+
+
+def _trickled(data: bytes) -> StreamReader:
+    """A response body that arrives in two parts, the second on a later turn of the event loop, as from a real server."""
+    stream = StreamReader(Mock(_reading_paused=False), limit=2**16)
+    half = len(data) // 2
+    stream.feed_data(data[:half])
+
+    def rest() -> None:
+        stream.feed_data(data[half:])
+        stream.feed_eof()
+
+    asyncio.get_running_loop().call_soon(rest)
+    return stream
+
+
+async def test_a_cover_arriving_in_parts_is_served_whole(
+    hass: HomeAssistant,
+    covered: MockConfigEntry,
+    hass_client_no_auth: Any,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A large cover comes in several parts; all of them are kept, not only the first."""
+    monkeypatch.setattr(AiohttpClientMockResponse, "content", property(lambda self: _trickled(self.response)))
+    large = JPEG + bytes(range(256)) * 400
+    aioclient_mock.get(SOURCE, content=large, headers={"Content-Type": "image/jpeg"})
+    client = await hass_client_no_auth()
+    response = await client.get(_picture(hass, covered, "With Cover"))
+    assert response.status == HTTPStatus.OK
+    assert await response.read() == large
+
+
+async def test_a_cover_over_the_size_limit_is_not_kept(
+    hass: HomeAssistant,
+    covered: MockConfigEntry,
+    hass_client_no_auth: Any,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cover past the size limit is refused and asked for again next time."""
+    monkeypatch.setattr(AiohttpClientMockResponse, "content", property(lambda self: _trickled(self.response)))
+    monkeypatch.setattr(covers, "MAX_BYTES", 1000)
+    aioclient_mock.get(SOURCE, content=JPEG + b"\x00" * 1500, headers={"Content-Type": "image/jpeg"})
+    client = await hass_client_no_auth()
+    assert (await client.get(_picture(hass, covered, "With Cover"))).status == HTTPStatus.BAD_GATEWAY

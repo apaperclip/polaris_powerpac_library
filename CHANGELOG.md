@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.3-beta.1...v0.3.4-beta.1) (2026-12-23)
+
+
+### 🐛 Fixed
+
+* **frontend:** underline the journey's current stage instead of a tra… ([#43](https://github.com/apaperclip/polaris_powerpac_library/issues/43)) ([6f02a53](https://github.com/apaperclip/polaris_powerpac_library/commit/6f02a534444f738527351cd992691b4d95c746d8))
+
 ## [0.3.3-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.2-beta.1...v0.3.3-beta.1) (2026-12-22)
 
 

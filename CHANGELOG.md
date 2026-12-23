@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.7-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.6-beta.1...v0.3.7-beta.1) (2026-12-23)
+
+
+### 🎉 What's new
+
+* **frontend:** draw the journey's connector beside each stage's date… ([#50](https://github.com/apaperclip/polaris_powerpac_library/issues/50)) ([8353d55](https://github.com/apaperclip/polaris_powerpac_library/commit/8353d55cc0fca252f58d18368f7c9fa8fa57a284))
+
 ## [0.3.6-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.5-beta.1...v0.3.6-beta.1) (2026-12-23)
 
 

@@ -19,5 +19,5 @@
   "requirements": [
     "aiopolaris-powerpac==0.11.1"
   ],
-  "version": "0.3.6-beta.1"
+  "version": "0.3.7-beta.1"
 }

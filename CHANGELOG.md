@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.8-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.7-beta.1...v0.3.8-beta.1) (2026-12-23)
+
+
+### 🎉 What's new
+
+* **frontend:** draw the journey's line solid up to the current stage… ([#52](https://github.com/apaperclip/polaris_powerpac_library/issues/52)) ([14c465b](https://github.com/apaperclip/polaris_powerpac_library/commit/14c465b7646418dc94134311b4c5d4e453ac65d2))
+
 ## [0.3.7-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.6-beta.1...v0.3.7-beta.1) (2026-12-23)
 
 

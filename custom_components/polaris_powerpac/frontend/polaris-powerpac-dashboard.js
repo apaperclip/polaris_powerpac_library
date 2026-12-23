@@ -225,22 +225,26 @@ export function track(m, b) {
   return stages;
 }
 
+// The detail line sits under the label, past the icon; the connector under the icon's middle.
+const DETAIL_INDENT = "&nbsp;".repeat(9);
+
 function journeyMarkdown(stages) {
   const solid = (k) => ["done", "current", "ended"].includes(k);
+  const grey = (text) => `<font color="#9e9e9e">*${text}*</font>`;
   return stages
     .map((st, i) => {
       const ic = `<font color="${HEX[st.color]}"><ha-icon icon="${st.icon}"></ha-icon></font>`;
-      let name;
-      if (st.kind === "current") name = `<font color="${HEX[st.color]}"><u>**${st.label}**</u></font> ${st.date}`;
-      else if (st.kind === "done") name = `${st.label} ${st.date}`;
-      else if (st.kind === "ended") name = `<font color="#f44336">**${st.label}**</font> ${st.date}`;
-      else if (st.kind === "skipped") name = `<font color="#bdbdbd">~~${st.label}~~</font>`;
-      else name = `<font color="#9e9e9e">*${st.label}${st.date ? " " + st.date : ""}*</font>`;
+      let label = st.label;
+      let detail = st.date;
+      if (st.kind === "current") label = `<font color="${HEX[st.color]}"><u>**${st.label}**</u></font>`;
+      else if (st.kind === "ended") label = `<font color="#f44336">**${st.label}**</font>`;
+      else if (st.kind === "skipped") [label, detail] = [`<font color="#bdbdbd">~~${st.label}~~</font>`, ""];
+      else if (st.kind === "ahead") [label, detail] = [grey(st.label), st.date ? grey(st.date) : ""];
       const next = stages[i + 1];
       const link = next
         ? `\n<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;${solid(st.kind) && solid(next.kind) ? "│" : "┆"}</font>\n`
         : "\n";
-      return `${ic} ${name}${link}`;
+      return `${ic} ${label}${detail ? `\n${DETAIL_INDENT}${detail}` : ""}${link}`;
     })
     .join("");
 }

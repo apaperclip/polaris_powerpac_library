@@ -249,7 +249,7 @@ test("the dashboard strategy without a library card says so", () => {
   assert.match(views[0].cards[0].content, /No Polaris PowerPAC library card/);
 });
 
-test("the journey underlines the current stage instead of adding a dot", () => {
+test("the journey underlines the current stage and puts its date on the next line", () => {
   const ready = book("r", "ready", {
     entity_picture: "/cover.jpg",
     timeline: [
@@ -259,6 +259,6 @@ test("the journey underlines the current stage instead of adding a dot", () => {
   });
   const m = model(fakeHass([ready]), {}, { hash: ready.entity_id, now: NOW });
   const journey = JSON.stringify(PARTS.pane(m)).match(/"content":"([^"\\]|\\.)*"/)[0];
-  assert.match(journey, /<font color=\\"#4caf50\\"><u>\*\*Ready\*\*<\/u><\/font> Dec 14/);
+  assert.match(journey, /<font color=\\"#4caf50\\"><u>\*\*Ready\*\*<\/u><\/font>\\n(&nbsp;){9}Dec 14/);
   assert.doesNotMatch(journey, /●/);
 });

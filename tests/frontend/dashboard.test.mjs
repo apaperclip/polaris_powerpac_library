@@ -262,3 +262,25 @@ test("the journey underlines the current stage and puts its date on the next lin
   assert.match(journey, /<font color=\\"#4caf50\\"><u>\*\*Ready\*\*<\/u><\/font>\\n(&nbsp;){9}Dec 14/);
   assert.doesNotMatch(journey, /●/);
 });
+
+test("each journey stage shows its name, date and note on lines of their own", () => {
+  const borrowed = book("b", "checked_out", {
+    entity_picture: "/cover.jpg",
+    checkout_date: "2026-12-20",
+    due_date: "2027-01-03",
+    can_renew: true,
+    renewals_left: 2,
+    timeline: [{ on: "2026-12-20", kind: "checked_out" }],
+  });
+  const m = model(fakeHass([borrowed]), {}, { hash: borrowed.entity_id, now: NOW });
+  const due = track(m, borrowed).find((s) => s.label === "Due");
+  assert.deepEqual([due.kind, due.date, due.note], ["ahead", "Jan 3", "2 renewals left"]);
+  const markdown = JSON.parse(`{${JSON.stringify(PARTS.pane(m)).match(/"content":"(?:[^"\\]|\\.)*"/)[0]}}`).content;
+  const pad = "&nbsp;".repeat(9);
+  assert.ok(
+    markdown.includes(
+      `<font color="#9e9e9e">*Due*</font>\n${pad}<font color="#9e9e9e">*Jan 3*</font>\n${pad}<font color="#9e9e9e">*2 renewals left*</font>`
+    )
+  );
+  assert.ok(markdown.includes(`<u>**Checked out**</u></font>\n${pad}Dec 20\n`));
+});

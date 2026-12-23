@@ -113,8 +113,8 @@ const loanColor = (m, b) => {
   const n = m.days(b.attributes.due_date);
   return n < 0 ? "red" : n <= 3 ? "amber" : "blue";
 };
-const renewals = (a) =>
-  a.can_renew ? ` · ${plural(a.renewals_left, "renewal left", "renewals left")}` : " · can’t renew";
+const renewalNote = (a) => (a.can_renew ? plural(a.renewals_left, "renewal left", "renewals left") : "can’t renew");
+const renewals = (a) => ` · ${renewalNote(a)}`;
 const loanLine = (m, b) => {
   const a = b.attributes;
   const head =
@@ -194,14 +194,15 @@ export function track(m, b) {
       "mdi:calendar-clock",
       b.state === "overdue" || lateReturn ? "red" : "amber",
       ["overdue", "returned"].includes(b.state) ? a.due_date || "" : "",
-      a.due_date && b.state === "checked_out" ? sd(a.due_date) + renewals(a) : "",
+      a.due_date && b.state === "checked_out" ? sd(a.due_date) : "",
+      a.due_date && b.state === "checked_out" ? renewalNote(a) : "",
     ],
     ["Returned", "mdi:book-arrow-left", "indigo", firstOn("returned") || a.returned_on || "", ""],
   ];
   let last = -1;
   raw.forEach((s, i) => s[3] && (last = i));
   const stages = [];
-  raw.forEach(([label, icon, color, on, ahead], i) => {
+  raw.forEach(([label, icon, color, on, ahead, note = ""], i) => {
     if (ended.length && i > last) {
       if (i === last + 1) {
         const e = ended[ended.length - 1];
@@ -210,22 +211,23 @@ export function track(m, b) {
           icon: "mdi:close-circle",
           color: "red",
           date: sd(e.on),
+          note: "",
           kind: "ended",
         });
       }
     } else if (on) {
       const current = i === last && b.state !== "returned" && !ended.length;
-      stages.push({ label, icon, color, date: sd(on), kind: current ? "current" : "done" });
+      stages.push({ label, icon, color, date: sd(on), note, kind: current ? "current" : "done" });
     } else if (i < last) {
-      stages.push({ label, icon, color: "grey", date: "", kind: "skipped" });
+      stages.push({ label, icon, color: "grey", date: "", note: "", kind: "skipped" });
     } else {
-      stages.push({ label, icon, color: "grey", date: ahead, kind: "ahead" });
+      stages.push({ label, icon, color: "grey", date: ahead, note, kind: "ahead" });
     }
   });
   return stages;
 }
 
-// The detail line sits under the label, past the icon; the connector under the icon's middle.
+// Name, date and note each on a line of their own; the date and note sit under the name, past the icon.
 const DETAIL_INDENT = "&nbsp;".repeat(9);
 
 function journeyMarkdown(stages) {
@@ -235,16 +237,17 @@ function journeyMarkdown(stages) {
     .map((st, i) => {
       const ic = `<font color="${HEX[st.color]}"><ha-icon icon="${st.icon}"></ha-icon></font>`;
       let label = st.label;
-      let detail = st.date;
+      let details = [st.date, st.note];
       if (st.kind === "current") label = `<font color="${HEX[st.color]}"><u>**${st.label}**</u></font>`;
       else if (st.kind === "ended") label = `<font color="#f44336">**${st.label}**</font>`;
-      else if (st.kind === "skipped") [label, detail] = [`<font color="#bdbdbd">~~${st.label}~~</font>`, ""];
-      else if (st.kind === "ahead") [label, detail] = [grey(st.label), st.date ? grey(st.date) : ""];
+      else if (st.kind === "skipped") [label, details] = [`<font color="#bdbdbd">~~${st.label}~~</font>`, []];
+      else if (st.kind === "ahead") [label, details] = [grey(st.label), details.filter(Boolean).map(grey)];
       const next = stages[i + 1];
       const link = next
         ? `\n<font color="#bdbdbd">&nbsp;&nbsp;&nbsp;${solid(st.kind) && solid(next.kind) ? "│" : "┆"}</font>\n`
         : "\n";
-      return `${ic} ${label}${detail ? `\n${DETAIL_INDENT}${detail}` : ""}${link}`;
+      const lines = details.filter(Boolean).map((text) => `\n${DETAIL_INDENT}${text}`);
+      return `${ic} ${label}${lines.join("")}${link}`;
     })
     .join("");
 }
@@ -413,7 +416,7 @@ export const PARTS = {
     const b = m.book;
     if (!b) return [];
     const cards = track(m, b).map((st) => {
-      const day = st.date ? st.date.split(" · ")[0] : "";
+      const day = st.date;
       const look = {
         current: [st.icon, st.color, st.label, day, "mdi:circle"],
         done: [st.icon, st.color, st.label, day, ""],

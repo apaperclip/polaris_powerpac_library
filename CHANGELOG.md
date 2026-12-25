@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.9](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.9-beta.1...v0.3.9) (2026-12-25)
+
+
+### Maintenance
+
+* release 0.3.9 ([#59](https://github.com/apaperclip/polaris_powerpac_library/issues/59)) ([2c54784](https://github.com/apaperclip/polaris_powerpac_library/commit/2c54784ebf92acbe1d5d2fe8f4270aed893781f5))
+
 ## [0.3.9-beta.1](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.8-beta.1...v0.3.9-beta.1) (2026-12-23)
 
 

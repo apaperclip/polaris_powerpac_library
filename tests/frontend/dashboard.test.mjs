@@ -498,3 +498,15 @@ test("the dashboard strategy passes its layout options on to every tab", () => {
     shelf: "below_detail",
   });
 });
+
+test("shelf: above_detail puts the shelf over the book detail, where the detail's height cannot move it", () => {
+  const view = generateView({ shelf: "above_detail" }, fakeHass(SHELF));
+  const parts = view.sections.map((s) =>
+    s.cards
+      .filter((c) => c.part)
+      .map((c) => c.part)
+      .join()
+  );
+  assert.ok(parts.includes("shelf,pane"));
+  assert.ok(!parts.includes("shelf,pane,shelf"));
+});

@@ -943,7 +943,14 @@ export function generateView(config, hass) {
         cards: [part("track", { visibility: [{ condition: "screen", media_query: "(min-width: 768px)" }] })],
       },
       { type: "grid", cards: [part("list", config.list ? { list: config.list } : {})] },
-      { type: "grid", cards: [part("pane"), ...(config.shelf === "below_detail" ? [part("shelf")] : [])] },
+      {
+        type: "grid",
+        cards: [
+          ...(config.shelf === "above_detail" ? [part("shelf")] : []),
+          part("pane"),
+          ...(config.shelf === "below_detail" ? [part("shelf")] : []),
+        ],
+      },
       { type: "grid", cards: [{ type: "heading", heading: "Coming up", icon: "mdi:calendar-clock" }, part("coming")] },
     ],
   };

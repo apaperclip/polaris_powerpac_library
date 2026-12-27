@@ -162,13 +162,33 @@ Two options under `strategy:` change how the books are shown; they work for a wh
 | `shelf`          | its cover, five to a row, with the date on the cover                                                                                                          |
 | `[shelf, tiles]` | several layouts, one after the other                                                                                                                          |
 
-`shelf: below_detail` adds the covers as a card of their own under the selected book's cover and journey.
+`shelf:` adds the covers as a card of their own in the selected book's column: `above_detail` puts them over the book's
+cover and journey, where they stay in place whichever book is selected; `below_detail` puts them under it, where they
+move with the length of the journey.
+
+Where the options go depends on how you added the books view.
+
+**A dashboard of its own:** open it and select the pencil (**Edit dashboard**). The editor that opens holds only what
+belongs under `strategy:`, so leave that word out and do not indent the lines:
+
+```yaml
+type: custom:polaris-powerpac
+list: tiles
+shelf: above_detail
+```
+
+Select **Save** and reload the page. "Visual editor not supported" is normal here. "Configuration error" or "No strategy
+type found" usually means `strategy:` was pasted in too. **Take control** is not needed: it turns the dashboard into a
+copy you edit card by card, which no longer follows layout changes in updates.
+
+**A tab in another dashboard:** in the **Raw configuration editor**, add the options under the tab's `strategy:`, level
+with `type:`:
 
 ```yaml
 strategy:
   type: custom:polaris-powerpac
   list: tiles
-  shelf: below_detail
+  shelf: above_detail
 ```
 
 #### The parts as cards of their own

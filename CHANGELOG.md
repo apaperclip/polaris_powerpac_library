@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.10](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.9...v0.3.10) (2026-12-28)
+
+
+### 🎉 What's new
+
+* **frontend:** put the shelf beside the book detail, at one height for every book ([#61](https://github.com/apaperclip/polaris_powerpac_library/issues/61)) ([910d50a](https://github.com/apaperclip/polaris_powerpac_library/commit/910d50af27fb72c87dcab1326ae620092565859e))
+
 ## [0.3.9](https://github.com/apaperclip/polaris_powerpac_library/compare/v0.3.9-beta.1...v0.3.9) (2026-12-25)
 
 

@@ -209,10 +209,9 @@ test("the view is laid out from the card's own sensors", () => {
   const parts = JSON.stringify(view).match(/"part":"\w+"/g);
   assert.deepEqual(parts, [
     '"part":"attention"',
-    '"part":"next"',
-    '"part":"next"',
-    '"part":"track"',
     '"part":"list"',
+    '"part":"next"',
+    '"part":"next"',
     '"part":"pane"',
     '"part":"coming"',
   ]);
@@ -408,17 +407,21 @@ test("list: takes several layouts, shown one after the other", () => {
   assert.ok(JSON.stringify(view).includes('"list":["shelf","tiles"]'));
 });
 
+// The books view's columns under the counts, each as its parts in order.
+const columnsOf = (view) =>
+  view.sections[1].cards
+    .filter((c) => c.type === "vertical-stack")
+    .map((c) =>
+      c.cards
+        .map((x) => x.part)
+        .filter(Boolean)
+        .join()
+    )
+    .filter((parts) => parts !== "next");
+
 test("shelf: below_detail puts the shelf in a card of its own under the book detail", () => {
-  const parts = (view) => view.sections.map((s) => s.cards.filter((c) => c.part).map((c) => c.part));
-  const view = generateView({ list: "tiles", shelf: "below_detail" }, fakeHass(SHELF));
-  const sections = parts(view);
-  assert.ok(sections.some((p) => p.join() === "pane,shelf"));
-  assert.ok(sections.some((p) => p.join() === "list"));
-  assert.ok(
-    !parts(generateView({}, fakeHass(SHELF)))
-      .flat()
-      .includes("shelf")
-  );
+  assert.deepEqual(columnsOf(generateView({ shelf: "below_detail" }, fakeHass(SHELF))), ["pane,shelf", "coming"]);
+  assert.deepEqual(columnsOf(generateView({}, fakeHass(SHELF))), ["pane", "coming"]);
   const m = model(fakeHass(SHELF), {}, { now: NOW });
   assert.deepEqual(
     PARTS.shelf(m)
@@ -497,4 +500,8 @@ test("the dashboard strategy passes its layout options on to every tab", () => {
     list: "tiles",
     shelf: "below_detail",
   });
+});
+
+test("shelf: right_of_detail puts the shelf on top of the column beside the book detail", () => {
+  assert.deepEqual(columnsOf(generateView({ shelf: "right_of_detail" }, fakeHass(SHELF))), ["pane", "shelf,coming"]);
 });

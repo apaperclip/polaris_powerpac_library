@@ -162,9 +162,9 @@ Two options under `strategy:` change how the books are shown; they work for a wh
 | `shelf`          | its cover, five to a row, with the date on the cover                                                                                                          |
 | `[shelf, tiles]` | several layouts, one after the other                                                                                                                          |
 
-`shelf:` adds the covers as a card of their own in the selected book's column: `above_detail` puts them over the book's
-cover and journey, where they stay in place whichever book is selected; `below_detail` puts them under it, where they
-move with the length of the journey.
+`shelf:` adds the covers as a card of their own: `right_of_detail` puts them beside the selected book's cover and
+journey, above what is coming up; `below_detail` puts them under it. The book detail keeps one height for every book,
+so the covers stay in place whichever book is selected.
 
 Where the options go depends on how you added the books view.
 
@@ -174,7 +174,7 @@ belongs under `strategy:`, so leave that word out and do not indent the lines:
 ```yaml
 type: custom:polaris-powerpac
 list: tiles
-shelf: above_detail
+shelf: right_of_detail
 ```
 
 Select **Save** and reload the page. "Visual editor not supported" is normal here. "Configuration error" or "No strategy
@@ -188,7 +188,7 @@ with `type:`:
 strategy:
   type: custom:polaris-powerpac
   list: tiles
-  shelf: above_detail
+  shelf: right_of_detail
 ```
 
 #### The parts as cards of their own
@@ -222,7 +222,6 @@ the `pane` and `track` cards on the same page.
 - **Tap a book** in any list to show its cover and journey beside the list; **hold it** for all its details.
 - The page address then ends in the book's entity ID (`#sensor.…`), so a bookmark or a shared link opens the same
   book, and each browser tab or screen keeps its own choice.
-- On screens narrower than a tablet, the stage track above the lists is hidden.
 - After an update of the integration, reload the page once if the view looks unchanged.
 
 ### Books and calendars

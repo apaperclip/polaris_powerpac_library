@@ -696,6 +696,9 @@ export const PARTS = {
 // ── the live card: rebuilds its native cards only when what they show changes ──
 const Element = globalThis.HTMLElement ?? class {};
 
+// The height of the longest journey, every stage dated, so what lies under the book detail stays put between books.
+const PANE_HEIGHT = 530;
+
 class PolarisPowerpacSection extends Element {
   setConfig(config) {
     if (!PARTS[config.part]) throw new Error(`Unknown part: ${config.part}`);
@@ -741,9 +744,11 @@ class PolarisPowerpacSection extends Element {
       if (!this.shadowRoot) {
         this.attachShadow({ mode: "open" });
         const style = document.createElement("style");
-        style.textContent = ":host{display:block}.stack{display:flex;flex-direction:column;gap:8px}";
+        style.textContent =
+          ":host{display:block}.stack{display:flex;flex-direction:column;gap:8px}" +
+          `.pane{min-height:${PANE_HEIGHT}px}.pane>:last-child{flex:1;display:grid}`;
         this._stack = document.createElement("div");
-        this._stack.className = "stack";
+        this._stack.className = this._config.part === "pane" ? "stack pane" : "stack";
         this.shadowRoot.append(style, this._stack);
       }
       this._els = cards.map((c) => helpers.createCardElement(c));
@@ -895,7 +900,7 @@ export function generateView(config, hass) {
   });
   const next = (key, heading, icon, color) => ({
     type: "vertical-stack",
-    grid_options: { columns: 6 },
+    grid_options: { columns: 12 },
     cards: [
       {
         type: "heading",
@@ -916,6 +921,12 @@ export function generateView(config, hass) {
       part("next", { sensor: key, icon, color }),
     ],
   });
+  // Two sections side by side, each flowing on its own, so a long left side leaves no gap under the counts.
+  const column = (...cards) => ({
+    type: "vertical-stack",
+    grid_options: { columns: 12 },
+    cards: cards.filter(Boolean),
+  });
   return {
     type: "sections",
     max_columns: 3,
@@ -923,7 +934,11 @@ export function generateView(config, hass) {
       {
         type: "grid",
         column_span: 1,
-        cards: [{ type: "heading", heading: "Needs attention", icon: "mdi:bell-ring" }, part("attention")],
+        cards: [
+          { type: "heading", heading: "Needs attention", icon: "mdi:bell-ring" },
+          part("attention"),
+          part("list", config.list ? { list: config.list } : {}),
+        ],
       },
       {
         type: "grid",
@@ -935,23 +950,14 @@ export function generateView(config, hass) {
           tile("overdue", "Overdue", "red"),
           next("next_due_date", "Next due", "mdi:calendar-clock", "amber"),
           next("next_ready_estimate", "Next to arrive", "mdi:calendar-question", "teal"),
+          column(part("pane"), config.shelf === "below_detail" && part("shelf")),
+          column(
+            config.shelf === "right_of_detail" && part("shelf"),
+            { type: "heading", heading: "Coming up", icon: "mdi:calendar-clock" },
+            part("coming")
+          ),
         ],
       },
-      {
-        type: "grid",
-        column_span: 3,
-        cards: [part("track", { visibility: [{ condition: "screen", media_query: "(min-width: 768px)" }] })],
-      },
-      { type: "grid", cards: [part("list", config.list ? { list: config.list } : {})] },
-      {
-        type: "grid",
-        cards: [
-          ...(config.shelf === "above_detail" ? [part("shelf")] : []),
-          part("pane"),
-          ...(config.shelf === "below_detail" ? [part("shelf")] : []),
-        ],
-      },
-      { type: "grid", cards: [{ type: "heading", heading: "Coming up", icon: "mdi:calendar-clock" }, part("coming")] },
     ],
   };
 }
